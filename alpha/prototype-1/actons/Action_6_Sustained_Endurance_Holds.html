@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action 6: Sustained Endurance Holds (Slow-Twitch Training)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        clinical: {
+                            bg: '#0F172A',
+                            card: '#1E293B',
+                            border: '#334155',
+                            cyan: '#0EA5E9',
+                            emerald: '#10B981',
+                            amber: '#F59E0B',
+                            rose: '#F43F5E',
+                            teal: '#14B8A6',
+                            muted: '#94A3B8'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0F172A;
+            color: #F8FAFC;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0F172A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #14B8A6;
+        }
+        .glow-teal {
+            box-shadow: 0 0 20px rgba(20, 184, 166, 0.4);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+        .glow-amber {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+        }
+        .glow-rose {
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.4);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans antialiased overflow-hidden">
+
+    <!-- Header Navigation -->
+    <header class="h-14 border-b border-clinical-border bg-clinical-card px-4 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-clinical-teal/20 border border-clinical-teal flex items-center justify-center text-clinical-teal font-mono font-bold text-sm">
+                A6
+            </div>
+            <div>
+                <h1 class="text-sm font-semibold tracking-wide text-white flex items-center gap-2">
+                    ACTION 6: SUSTAINED ENDURANCE HOLDS
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-clinical-teal/20 text-clinical-teal border border-clinical-teal/40 font-mono font-bold">Type I Slow-Twitch Protocol</span>
+                </h1>
+                <p class="text-[11px] text-clinical-muted">Submaximal Contraction Maintenance ($70\% V_{\text{mvc}}$) & Mandatory Relaxation Pauses</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3 text-xs">
+            <div class="hidden sm:flex items-center space-x-2 bg-clinical-bg px-3 py-1.5 rounded-lg border border-clinical-border">
+                <span class="text-clinical-muted">State:</span>
+                <span id="phase-badge" class="font-mono font-bold text-clinical-teal uppercase">PREPARE</span>
+            </div>
+
+            <button onclick="exportSessionJSON()" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-clinical-border hover:bg-clinical-teal/20 hover:border-clinical-teal border border-transparent text-white transition text-xs font-medium">
+                <i class="fa-solid fa-file-export text-clinical-teal"></i>
+                <span>Export Telemetry</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden relative">
+
+        <!-- 3D Canvas & Waveform Viewport (8 Cols) -->
+        <main class="lg:col-span-8 flex flex-col h-full relative bg-clinical-bg">
+            
+            <!-- 3D Scene Viewport -->
+            <div class="relative flex-1 w-full h-full">
+                <div id="canvas-container" class="w-full h-full"></div>
+
+                <!-- Floating Camera Controls -->
+                <div class="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5 bg-clinical-card/90 backdrop-blur border border-clinical-border p-1.5 rounded-xl shadow-lg">
+                    <span class="text-[10px] text-clinical-muted px-2 py-1 flex items-center uppercase tracking-wider font-mono font-bold">View:</span>
+                    <button onclick="setCameraPreset('isometric')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Isometric</button>
+                    <button onclick="setCameraPreset('front')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Front</button>
+                    <button onclick="setCameraPreset('side')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Side</button>
+                    <button onclick="setCameraPreset('pelvis')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-teal/20 border border-clinical-teal text-clinical-teal transition font-semibold">Pelvis Focus</button>
+                    <button onclick="setCameraPreset('top')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Top</button>
+                </div>
+
+                <!-- Live Guidance Prompt Banner -->
+                <div class="absolute top-4 right-4 z-10 text-right">
+                    <div id="prompt-box" class="bg-clinical-card/90 backdrop-blur px-4 py-2.5 rounded-xl border border-clinical-teal/40 shadow-xl transition-all">
+                        <span class="text-[10px] text-clinical-muted block font-mono uppercase tracking-wider">Clinical Guidance</span>
+                        <span id="prompt-text" class="text-sm font-bold text-clinical-teal font-mono">PRESS "START WORKOUT" TO BEGIN</span>
+                    </div>
+                </div>
+
+                <!-- Hold Progress & Rest Pacer Gauge -->
+                <div class="absolute bottom-4 left-4 z-10 bg-clinical-card/90 backdrop-blur border border-clinical-border p-3 rounded-xl max-w-xs w-72 shadow-lg space-y-2">
+                    <div class="flex justify-between items-center text-xs">
+                        <span id="pacer-label" class="text-clinical-muted font-mono uppercase text-[10px]">Hold Countdown</span>
+                        <span id="pacer-timer-text" class="font-mono font-bold text-clinical-teal">0.0s / 5.0s</span>
+                    </div>
+                    <div class="w-full bg-clinical-bg h-2.5 rounded-full overflow-hidden border border-clinical-border relative">
+                        <div id="pacer-progress-bar" class="bg-clinical-teal h-full w-0 transition-all duration-75"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] font-mono text-clinical-muted">
+                        <span>Rep Progress</span>
+                        <span id="target-zone-label">Target Zone: $70\%$ ($\pm10\%$)</span>
+                    </div>
+                </div>
+
+                <!-- 3D Orbit Helper Hint -->
+                <div class="absolute bottom-4 right-4 z-10 bg-clinical-card/70 backdrop-blur px-2.5 py-1 rounded-lg border border-clinical-border text-[10px] text-clinical-muted font-mono">
+                    <i class="fa-solid fa-hand-pointer mr-1 text-clinical-teal"></i> Drag to Rotate | Scroll to Zoom
+                </div>
+            </div>
+
+            <!-- sEMG Signal Canvas Viewport -->
+            <div class="h-44 border-t border-clinical-border bg-clinical-card p-3 flex flex-col shrink-0">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-wave-square text-clinical-teal text-xs"></i>
+                        <span class="text-xs font-semibold text-white tracking-wide">REAL-TIME sEMG SUSTAINED HOLD STREAM</span>
+                    </div>
+                    <div class="flex items-center space-x-4 text-[11px] font-mono">
+                        <span class="text-clinical-teal"><i class="fa-solid fa-minus mr-1"></i>Live Signal</span>
+                        <span class="text-clinical-emerald"><i class="fa-solid fa-square mr-1 text-[9px]"></i>Target Band ($60\%-80\%$)</span>
+                    </div>
+                </div>
+                <div class="flex-1 relative w-full h-full bg-clinical-bg rounded-lg border border-clinical-border overflow-hidden">
+                    <canvas id="semg-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Side Dashboard (4 Cols) -->
+        <aside class="lg:col-span-4 border-l border-clinical-border bg-clinical-card p-4 flex flex-col justify-between overflow-y-auto space-y-4">
+            
+            <!-- Section 1: Workout Controls & Pacer Config -->
+            <div class="space-y-4">
+                <div class="border-b border-clinical-border pb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center justify-between">
+                        <span>ENDURANCE PACER CONFIG</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-clinical-teal/20 text-clinical-teal border border-clinical-teal/30">Slow-Twitch</span>
+                    </h2>
+                    <p class="text-xs text-clinical-muted mt-0.5">Sustain $70\% V_{\text{mvc}}$ contraction with mandatory 10s relaxation pauses.</p>
+                </div>
+
+                <!-- Parameters Controls -->
+                <div class="grid grid-cols-2 gap-3 bg-clinical-bg p-3 rounded-xl border border-clinical-border">
+                    <div>
+                        <label class="text-[10px] text-clinical-muted font-mono uppercase block mb-1">Hold Duration</label>
+                        <select id="select-hold-time" onchange="updatePacerSettings()" class="w-full bg-clinical-card border border-clinical-border rounded-lg px-2 py-1.5 text-xs text-white font-mono focus:border-clinical-teal focus:outline-none">
+                            <option value="3">3 Seconds</option>
+                            <option value="5" selected>5 Seconds</option>
+                            <option value="8">8 Seconds</option>
+                            <option value="10">10 Seconds</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] text-clinical-muted font-mono uppercase block mb-1">Target Reps</label>
+                        <select id="select-reps" onchange="updatePacerSettings()" class="w-full bg-clinical-card border border-clinical-border rounded-lg px-2 py-1.5 text-xs text-white font-mono focus:border-clinical-teal focus:outline-none">
+                            <option value="5" selected>5 Repetitions</option>
+                            <option value="8">8 Repetitions</option>
+                            <option value="10">10 Repetitions</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Routine Trigger Buttons -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-start" onclick="startWorkout()" class="py-3 px-3 rounded-xl bg-clinical-teal hover:bg-clinical-teal/90 text-clinical-bg font-bold text-xs flex items-center justify-center space-x-2 transition shadow-lg glow-teal">
+                        <i class="fa-solid fa-play"></i>
+                        <span id="start-btn-text">Start Workout</span>
+                    </button>
+                    <button onclick="resetWorkout()" class="py-3 px-3 rounded-xl bg-clinical-border hover:bg-slate-700 text-white font-medium text-xs flex items-center justify-center space-x-1.5 transition">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Reset Session</span>
+                    </button>
+                </div>
+
+                <!-- Interactive Squeeze Button & Force Drive -->
+                <div class="bg-clinical-bg p-3.5 rounded-xl border border-clinical-border text-center space-y-3">
+                    <span class="text-[11px] text-clinical-muted block font-mono uppercase tracking-wider">Biofeedback Contraction Drive</span>
+                    
+                    <button id="btn-hold-trigger"
+                            onmousedown="handleContractionStart()" onmouseup="handleContractionEnd()"
+                            ontouchstart="handleContractionStart()" ontouchend="handleContractionEnd()"
+                            class="w-full py-4 rounded-xl border-2 border-dashed border-clinical-teal/60 hover:border-clinical-teal bg-clinical-teal/10 active:bg-clinical-teal/30 transition flex flex-col items-center justify-center cursor-pointer select-none">
+                        <i class="fa-solid fa-hand-fist text-clinical-teal text-xl mb-1"></i>
+                        <span class="text-xs font-bold text-white tracking-wider">HOLD SPACEBAR OR BUTTON TO SQUEEZE</span>
+                        <span class="text-[10px] text-clinical-muted">Maintain elevator at 70% level line</span>
+                    </button>
+
+                    <!-- Force Drive Slider -->
+                    <div class="space-y-1 pt-1">
+                        <div class="flex justify-between text-[11px] font-mono">
+                            <span class="text-clinical-muted">Manual Contraction Force:</span>
+                            <span id="force-slider-val" class="text-clinical-teal font-bold">70% V_mvc</span>
+                        </div>
+                        <input type="range" id="force-slider" min="0" max="100" value="70" oninput="updateForceSlider(this.value)" class="w-full h-1.5 bg-clinical-border rounded-lg appearance-none cursor-pointer accent-teal-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Real-time Clinical Telemetry -->
+            <div class="space-y-3">
+                <div class="border-b border-clinical-border pb-2 flex justify-between items-center">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Hold Stability Telemetry</h2>
+                    <span id="rep-counter" class="text-xs font-mono font-bold text-clinical-teal">REP: 0 / 5</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <!-- Metric 1: Hold Stability Index -->
+                    <div class="bg-clinical-bg p-2.5 rounded-lg border border-clinical-border text-center">
+                        <span class="text-[9px] text-clinical-muted block font-mono">STABILITY INDEX</span>
+                        <div class="mt-1">
+                            <span id="metric-stability" class="text-lg font-mono font-bold text-clinical-emerald">--</span>
+                            <span class="text-[10px] text-clinical-muted font-mono block">%</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 2: Fatigue Index -->
+                    <div class="bg-clinical-bg p-2.5 rounded-lg border border-clinical-border text-center">
+                        <span class="text-[9px] text-clinical-muted block font-mono">FATIGUE DECAY</span>
+                        <div class="mt-1">
+                            <span id="metric-fatigue" class="text-lg font-mono font-bold text-clinical-amber">0</span>
+                            <span class="text-[10px] text-clinical-muted font-mono block">%</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 3: Target Time Accuracy -->
+                    <div class="bg-clinical-bg p-2.5 rounded-lg border border-clinical-border text-center">
+                        <span class="text-[9px] text-clinical-muted block font-mono">TIME IN ZONE</span>
+                        <div class="mt-1">
+                            <span id="metric-in-zone" class="text-lg font-mono font-bold text-clinical-teal">--</span>
+                            <span class="text-[10px] text-clinical-muted font-mono block">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Abdominal Substitution Monitor -->
+                <div class="bg-clinical-bg p-2.5 rounded-lg border border-clinical-border flex items-center justify-between text-xs">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-triangle-exclamation text-clinical-amber"></i>
+                        <span class="text-clinical-muted">Abdominal Substitution Check:</span>
+                    </div>
+                    <span id="cheat-monitor-status" class="font-mono font-bold text-clinical-emerald">CLEAN (0 SPIKES)</span>
+                </div>
+
+                <!-- Repetition Log Grid -->
+                <div class="bg-clinical-bg p-3 rounded-lg border border-clinical-border space-y-2">
+                    <span class="text-[10px] text-clinical-muted font-mono block uppercase">Hold Endurance Rep Log</span>
+                    <div id="rep-grid" class="grid grid-cols-5 gap-1.5">
+                        <!-- Filled dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toast Alert Box -->
+            <div id="toast-msg" class="hidden p-2.5 rounded-lg bg-clinical-teal/20 border border-clinical-teal text-clinical-teal text-xs text-center font-mono font-semibold">
+                Session Updated.
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // Global Workout State
+        const state = {
+            status: 'PREPARE', // 'PREPARE', 'HOLD', 'REST', 'COMPLETE'
+            currentRep: 0,
+            targetReps: 5,
+            holdDuration: 5.0, // Seconds
+            restDuration: 10.0, // Mandatory 10-second rest
+            
+            // Signal Driving
+            isUserSqueezing: false,
+            signalVal: 0, // Live sEMG microvolt level (0 to 100% V_mvc)
+            targetForce: 70, // 70% V_mvc for slow-twitch endurance
+            toleranceBand: 10, // +/- 10%
+            
+            // Timing
+            phaseTimer: 0,
+            lastTimestamp: 0,
+            timeInTargetZone: 0,
+            totalHoldTime: 0,
+            
+            // Telemetry & Metrics
+            repLogs: [],
+            fatigueAccumulation: 0,
+            cheatSpikes: 0,
+            liveStabilityArray: [],
+
+            // sEMG Buffer
+            semgHistory: new Array(200).fill(0)
+        };
+
+        // Three.js Scene Components
+        let scene, camera, renderer, controls;
+        let humanGroup, pelvicSlingMesh, elevatorPlatform, pelvicGlowLight;
+        let targetCameraPos = new THREE.Vector3(2.5, 1.8, 2.8);
+        let targetLookAt = new THREE.Vector3(0, 0.2, 0);
+
+        // sEMG Canvas Variables
+        let semgCanvas, semgCtx;
+
+        // Audio Context (Web Audio API)
+        let audioCtx;
+
+        window.addEventListener('load', () => {
+            initThreeJS();
+            initSEMGCanvas();
+            renderRepGrid();
+            setupKeyboard();
+            animate(0);
+        });
+
+        // Initialize 3D Scene
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0F172A);
+            scene.fog = new THREE.FogExp2(0x0F172A, 0.03);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(2.5, 1.8, 2.8);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Orbit Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 + 0.1;
+            controls.target.set(0, 0.2, 0);
+
+            // Lighting Setup
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x14B8A6, 1.2);
+            dirLight.position.set(5, 10, 5);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            pelvicGlowLight = new THREE.PointLight(0x14B8A6, 1, 6);
+            pelvicGlowLight.position.set(0, 0.3, 0);
+            scene.add(pelvicGlowLight);
+
+            // Grid Floor
+            const grid = new THREE.GridHelper(20, 20, 0x334155, 0x1E293B);
+            grid.position.y = -3.2;
+            scene.add(grid);
+
+            // Build Seated Humanoid Model
+            buildSeatedHumanoid();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function buildSeatedHumanoid() {
+            humanGroup = new THREE.Group();
+
+            // Materials
+            const matSkin = new THREE.MeshStandardMaterial({
+                color: 0x334155,
+                roughness: 0.5,
+                metalness: 0.2,
+                transparent: true,
+                opacity: 0.85
+            });
+
+            const matJoints = new THREE.MeshStandardMaterial({
+                color: 0x0EA5E9,
+                roughness: 0.3,
+                metalness: 0.8
+            });
+
+            const matChair = new THREE.MeshStandardMaterial({
+                color: 0x1E293B,
+                roughness: 0.8
+            });
+
+            // Chair Structure
+            const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.15, 2.2), matChair);
+            chairSeat.position.set(0, -0.1, 0);
+            humanGroup.add(chairSeat);
+
+            const chairBack = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, 0.15), matChair);
+            chairBack.position.set(0, 1.2, -1.05);
+            humanGroup.add(chairBack);
+
+            const legGeo = new THREE.CylinderGeometry(0.06, 0.06, 3.0);
+            const leg1 = new THREE.Mesh(legGeo, matChair); leg1.position.set(-1.0, -1.6, 1.0); humanGroup.add(leg1);
+            const leg2 = new THREE.Mesh(legGeo, matChair); leg2.position.set(1.0, -1.6, 1.0); humanGroup.add(leg2);
+            const leg3 = new THREE.Mesh(legGeo, matChair); leg3.position.set(-1.0, -1.6, -1.0); humanGroup.add(leg3);
+            const leg4 = new THREE.Mesh(legGeo, matChair); leg4.position.set(1.0, -1.6, -1.0); humanGroup.add(leg4);
+
+            // Pelvis
+            const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.6, 0.6, 16), matSkin);
+            pelvis.position.set(0, 0.3, 0);
+            humanGroup.add(pelvis);
+
+            // Torso & Head
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.7, 1.7, 16), matSkin);
+            torso.position.set(0, 1.5, -0.05);
+            humanGroup.add(torso);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.4, 12), matSkin);
+            neck.position.set(0, 2.5, -0.05);
+            humanGroup.add(neck);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), matSkin);
+            head.position.set(0, 3.0, -0.05);
+            humanGroup.add(head);
+
+            // Shoulders & Arms
+            const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), matJoints);
+            shoulderL.position.set(-1.0, 2.2, -0.05);
+            humanGroup.add(shoulderL);
+
+            const shoulderR = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), matJoints);
+            shoulderR.position.set(1.0, 2.2, -0.05);
+            humanGroup.add(shoulderR);
+
+            const armGeo = new THREE.CylinderGeometry(0.18, 0.15, 1.1, 12);
+            const upperArmL = new THREE.Mesh(armGeo, matSkin);
+            upperArmL.position.set(-0.95, 1.6, 0.2);
+            upperArmL.rotation.x = Math.PI / 6;
+            humanGroup.add(upperArmL);
+
+            const upperArmR = new THREE.Mesh(armGeo, matSkin);
+            upperArmR.position.set(0.95, 1.6, 0.2);
+            upperArmR.rotation.x = Math.PI / 6;
+            humanGroup.add(upperArmR);
+
+            // Legs
+            const thighGeo = new THREE.CylinderGeometry(0.35, 0.28, 1.7, 14);
+            const thighL = new THREE.Mesh(thighGeo, matSkin);
+            thighL.position.set(-0.55, 0.25, 0.8);
+            thighL.rotation.x = Math.PI / 2;
+            humanGroup.add(thighL);
+
+            const thighR = new THREE.Mesh(thighGeo, matSkin);
+            thighR.position.set(0.55, 0.25, 0.8);
+            thighR.rotation.x = Math.PI / 2;
+            humanGroup.add(thighR);
+
+            const calfGeo = new THREE.CylinderGeometry(0.25, 0.18, 1.7, 14);
+            const calfL = new THREE.Mesh(calfGeo, matSkin); calfL.position.set(-0.55, -0.8, 1.6); humanGroup.add(calfL);
+            const calfR = new THREE.Mesh(calfGeo, matSkin); calfR.position.set(0.55, -0.8, 1.6); humanGroup.add(calfR);
+
+            scene.add(humanGroup);
+
+            // PELVIC FLOOR SLING & ELEVATOR ANATOMY
+            const slingGeo = new THREE.TorusGeometry(0.4, 0.08, 16, 32);
+            const slingMat = new THREE.MeshStandardMaterial({
+                color: 0x14B8A6,
+                emissive: 0x14B8A6,
+                emissiveIntensity: 0.5,
+                roughness: 0.3
+            });
+            pelvicSlingMesh = new THREE.Mesh(slingGeo, slingMat);
+            pelvicSlingMesh.rotation.x = Math.PI / 2;
+            pelvicSlingMesh.position.set(0, 0.2, 0);
+            scene.add(pelvicSlingMesh);
+
+            // Visual Elevator Platform Guide
+            const platGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.02, 32);
+            const platMat = new THREE.MeshBasicMaterial({
+                color: 0x10B981,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.4
+            });
+            elevatorPlatform = new THREE.Mesh(platGeo, platMat);
+            elevatorPlatform.position.set(0, 0.2 + (0.70 * 0.4), 0); // Set at target height (70%)
+            scene.add(elevatorPlatform);
+        }
+
+        // Camera Presets
+        function setCameraPreset(preset) {
+            document.querySelectorAll('.cam-btn').forEach(b => {
+                b.classList.remove('bg-clinical-teal/20', 'border', 'border-clinical-teal', 'text-clinical-teal');
+                b.classList.add('bg-clinical-border', 'text-slate-300');
+            });
+            event?.target?.classList?.add('bg-clinical-teal/20', 'border', 'border-clinical-teal', 'text-clinical-teal');
+
+            switch (preset) {
+                case 'isometric': targetCameraPos.set(4, 3, 5); targetLookAt.set(0, 0.5, 0); break;
+                case 'front': targetCameraPos.set(0, 1.2, 5.2); targetLookAt.set(0, 0.5, 0); break;
+                case 'side': targetCameraPos.set(5.2, 1.2, 0); targetLookAt.set(0, 0.5, 0); break;
+                case 'pelvis': targetCameraPos.set(2.5, 1.8, 2.8); targetLookAt.set(0, 0.2, 0); break;
+                case 'top': targetCameraPos.set(0, 6.5, 0.1); targetLookAt.set(0, 0, 0); break;
+            }
+        }
+
+        // sEMG Canvas Engine
+        function initSEMGCanvas() {
+            semgCanvas = document.getElementById('semg-canvas');
+            semgCtx = semgCanvas.getContext('2d');
+            resizeSEMGCanvas();
+            window.addEventListener('resize', resizeSEMGCanvas);
+        }
+
+        function resizeSEMGCanvas() {
+            if (!semgCanvas) return;
+            semgCanvas.width = semgCanvas.parentElement.clientWidth;
+            semgCanvas.height = semgCanvas.parentElement.clientHeight;
+        }
+
+        function drawSEMG() {
+            if (!semgCtx) return;
+            const w = semgCanvas.width;
+            const h = semgCanvas.height;
+
+            semgCtx.clearRect(0, 0, w, h);
+
+            // Grid Lines
+            semgCtx.strokeStyle = 'rgba(51, 65, 85, 0.4)';
+            semgCtx.lineWidth = 1;
+            for (let y = 0; y < h; y += 20) {
+                semgCtx.beginPath();
+                semgCtx.moveTo(0, y);
+                semgCtx.lineTo(w, y);
+                semgCtx.stroke();
+            }
+
+            // Target Band (70% +/- 10% -> 60% to 80%)
+            const bandTop = h - 10 - (0.80 * (h * 0.75));
+            const bandBottom = h - 10 - (0.60 * (h * 0.75));
+            semgCtx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+            semgCtx.fillRect(0, bandTop, w, bandBottom - bandTop);
+
+            // Target Center Line (70%)
+            const targetY = h - 10 - (0.70 * (h * 0.75));
+            semgCtx.strokeStyle = 'rgba(16, 185, 129, 0.8)';
+            semgCtx.setLineDash([6, 4]);
+            semgCtx.beginPath();
+            semgCtx.moveTo(0, targetY);
+            semgCtx.lineTo(w, targetY);
+            semgCtx.stroke();
+            semgCtx.setLineDash([]);
+
+            // Plot Waveform
+            const step = w / (state.semgHistory.length - 1);
+            semgCtx.strokeStyle = '#14B8A6';
+            semgCtx.lineWidth = 2.5;
+            semgCtx.beginPath();
+
+            for (let i = 0; i < state.semgHistory.length; i++) {
+                const x = i * step;
+                const val = state.semgHistory[i];
+                const y = h - 10 - ((val / 100) * (h * 0.75));
+                if (i === 0) semgCtx.moveTo(x, y);
+                else semgCtx.lineTo(x, y);
+            }
+            semgCtx.stroke();
+        }
+
+        // Pacer Logic & Controls
+        function updatePacerSettings() {
+            state.holdDuration = parseFloat(document.getElementById('select-hold-time').value);
+            state.targetReps = parseInt(document.getElementById('select-reps').value);
+            document.getElementById('rep-counter').textContent = `REP: ${state.currentRep} / ${state.targetReps}`;
+            renderRepGrid();
+        }
+
+        function updateForceSlider(val) {
+            state.targetForce = parseInt(val);
+            document.getElementById('force-slider-val').textContent = `${val}% V_mvc`;
+        }
+
+        function startWorkout() {
+            playBeep(600, 0.15);
+            state.status = 'HOLD';
+            state.currentRep = 1;
+            state.phaseTimer = 0;
+            state.timeInTargetZone = 0;
+            state.totalHoldTime = 0;
+            state.repLogs = [];
+            state.cheatSpikes = 0;
+            document.getElementById('start-btn-text').textContent = 'Workout Running';
+            renderRepGrid();
+            updateUI();
+        }
+
+        function resetWorkout() {
+            state.status = 'PREPARE';
+            state.currentRep = 0;
+            state.phaseTimer = 0;
+            state.signalVal = 0;
+            state.repLogs = [];
+            state.fatigueAccumulation = 0;
+            state.cheatSpikes = 0;
+            document.getElementById('start-btn-text').textContent = 'Start Workout';
+            document.getElementById('phase-badge').textContent = 'PREPARE';
+            document.getElementById('prompt-text').textContent = 'PRESS "START WORKOUT" TO BEGIN';
+            document.getElementById('metric-stability').textContent = '--';
+            document.getElementById('metric-fatigue').textContent = '0';
+            document.getElementById('metric-in-zone').textContent = '--';
+            document.getElementById('cheat-monitor-status').textContent = 'CLEAN (0 SPIKES)';
+            document.getElementById('cheat-monitor-status').className = 'font-mono font-bold text-clinical-emerald';
+            renderRepGrid();
+            updateUI();
+        }
+
+        function handleContractionStart() {
+            state.isUserSqueezing = true;
+        }
+
+        function handleContractionEnd() {
+            state.isUserSqueezing = false;
+        }
+
+        function setupKeyboard() {
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !e.repeat) {
+                    e.preventDefault();
+                    handleContractionStart();
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    handleContractionEnd();
+                }
+            });
+        }
+
+        function playBeep(freq, duration) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e){}
+        }
+
+        // Main Animation & State Machine Loop
+        function animate(timestamp) {
+            requestAnimationFrame(animate);
+
+            const dt = (timestamp - state.lastTimestamp) / 1000 || 0;
+            state.lastTimestamp = timestamp;
+
+            // Smooth Camera Transition
+            camera.position.lerp(targetCameraPos, 0.06);
+            controls.target.lerp(targetLookAt, 0.06);
+            controls.update();
+
+            // Squeeze Signal Drive logic
+            if (state.isUserSqueezing) {
+                // Ramp signal towards user target force with micro-tremor
+                const tremor = (Math.random() - 0.5) * (state.fatigueAccumulation * 0.15);
+                state.signalVal = Math.min(100, Math.max(0, state.signalVal + (state.targetForce - state.signalVal) * 8 * dt + tremor));
+            } else {
+                state.signalVal = Math.max(0, state.signalVal - 180 * dt);
+            }
+
+            // Abdominal Cheat Monitor (>95% surge detection during hold)
+            if (state.status === 'HOLD' && state.signalVal > 92) {
+                state.cheatSpikes++;
+                const statusEl = document.getElementById('cheat-monitor-status');
+                statusEl.textContent = `WARNING (${state.cheatSpikes} SPIKES)`;
+                statusEl.className = 'font-mono font-bold text-clinical-rose';
+            }
+
+            // Exercise State Machine Engine
+            if (state.status === 'HOLD') {
+                state.phaseTimer += dt;
+                state.totalHoldTime += dt;
+
+                // Target Zone Check (60% to 80%)
+                if (state.signalVal >= 60 && state.signalVal <= 80) {
+                    state.timeInTargetZone += dt;
+                }
+
+                // Collect stability data
+                state.liveStabilityArray.push(state.signalVal);
+
+                if (state.phaseTimer >= state.holdDuration) {
+                    // Rep Hold Complete -> Log rep & switch to Mandatory Rest
+                    recordRepCompletion();
+                    playBeep(440, 0.1);
+                    state.status = 'REST';
+                    state.phaseTimer = 0;
+                }
+            } else if (state.status === 'REST') {
+                state.phaseTimer += dt;
+                
+                // Fatigue recovery during rest
+                state.fatigueAccumulation = Math.max(0, state.fatigueAccumulation - dt * 2);
+
+                if (state.phaseTimer >= state.restDuration) {
+                    if (state.currentRep < state.targetReps) {
+                        playBeep(880, 0.15);
+                        state.currentRep++;
+                        state.status = 'HOLD';
+                        state.phaseTimer = 0;
+                    } else {
+                        state.status = 'COMPLETE';
+                        showToast('Endurance Hold Workout Completed!');
+                    }
+                }
+            }
+
+            // Push Signal to sEMG History
+            state.semgHistory.shift();
+            state.semgHistory.push(state.signalVal);
+
+            // Update 3D Visual Effects
+            update3DVisuals(dt);
+
+            // Render sEMG Canvas
+            drawSEMG();
+
+            // Render 3D Scene
+            renderer.render(scene, camera);
+
+            // Update UI Elements
+            updateUI();
+        }
+
+        function recordRepCompletion() {
+            // Calculate stability index (% variance from 70%)
+            let sumDiff = 0;
+            state.liveStabilityArray.forEach(v => {
+                sumDiff += Math.abs(v - 70);
+            });
+            const avgDiff = state.liveStabilityArray.length ? (sumDiff / state.liveStabilityArray.length) : 0;
+            const stabilityIndex = Math.max(0, Math.round(100 - avgDiff * 2.5));
+
+            // Accumulate fatigue
+            state.fatigueAccumulation += (100 - stabilityIndex) * 0.2 + 5;
+
+            const timeInZonePct = Math.round((state.timeInTargetZone / state.holdDuration) * 100);
+
+            state.repLogs.push({
+                rep: state.currentRep,
+                holdTimeSec: state.holdDuration,
+                stabilityIndex,
+                timeInZonePct
+            });
+
+            // Reset buffers
+            state.liveStabilityArray = [];
+            state.timeInTargetZone = 0;
+
+            // Update Dashboard Metrics
+            document.getElementById('metric-stability').textContent = stabilityIndex;
+            document.getElementById('metric-fatigue').textContent = Math.round(state.fatigueAccumulation);
+            document.getElementById('metric-in-zone').textContent = timeInZonePct;
+
+            renderRepGrid();
+        }
+
+        function update3DVisuals(dt) {
+            if (!pelvicSlingMesh || !pelvicGlowLight) return;
+
+            // Elevate Pelvic Sling with Contraction Force
+            const elevation = 0.2 + (state.signalVal / 100) * 0.4;
+            pelvicSlingMesh.position.y = elevation;
+
+            // Glow intensity tied to contraction precision
+            const inZone = state.signalVal >= 60 && state.signalVal <= 80;
+            pelvicSlingMesh.material.emissive.setHex(inZone ? 0x10B981 : (state.signalVal > 80 ? 0xF43F5E : 0x14B8A6));
+            pelvicSlingMesh.material.emissiveIntensity = 0.4 + (state.signalVal / 100) * 1.5;
+            pelvicGlowLight.intensity = (state.signalVal / 100) * 2.5;
+
+            // Humanoid posture micro-reaction
+            if (humanGroup) {
+                humanGroup.position.y = (state.signalVal / 100) * 0.02;
+            }
+        }
+
+        function updateUI() {
+            const badge = document.getElementById('phase-badge');
+            const promptBox = document.getElementById('prompt-box');
+            const promptText = document.getElementById('prompt-text');
+            const pacerBar = document.getElementById('pacer-progress-bar');
+            const pacerText = document.getElementById('pacer-timer-text');
+            const pacerLabel = document.getElementById('pacer-label');
+            const repCounter = document.getElementById('rep-counter');
+
+            repCounter.textContent = `REP: ${state.currentRep} / ${state.targetReps}`;
+
+            if (state.status === 'HOLD') {
+                badge.textContent = 'HOLD IN TARGET ZONE';
+                badge.className = 'font-mono font-bold text-clinical-teal uppercase';
+                promptText.textContent = '💪 SQUEEZE & HOLD STEADY AT 70% V_MVC ZONE!';
+                promptBox.className = 'bg-clinical-card/90 backdrop-blur px-4 py-2.5 rounded-xl border border-clinical-teal shadow-xl transition-all glow-teal';
+
+                pacerLabel.textContent = 'HOLD COUNTDOWN';
+                const pPct = Math.min(100, (state.phaseTimer / state.holdDuration) * 100);
+                pacerBar.style.width = `${pPct}%`;
+                pacerBar.className = 'bg-clinical-teal h-full transition-all duration-75';
+                pacerText.textContent = `${state.phaseTimer.toFixed(1)}s / ${state.holdDuration.toFixed(1)}s`;
+
+            } else if (state.status === 'REST') {
+                badge.textContent = 'MANDATORY REST';
+                badge.className = 'font-mono font-bold text-clinical-amber uppercase';
+                promptText.textContent = '🧘 RELEASE COMPLETELY—10s MUSCLE REST PAUSE';
+                promptBox.className = 'bg-clinical-card/90 backdrop-blur px-4 py-2.5 rounded-xl border border-clinical-amber shadow-xl transition-all glow-amber';
+
+                pacerLabel.textContent = 'REST COUNTDOWN';
+                const pPct = Math.min(100, (state.phaseTimer / state.restDuration) * 100);
+                pacerBar.style.width = `${pPct}%`;
+                pacerBar.className = 'bg-clinical-amber h-full transition-all duration-75';
+                pacerText.textContent = `${state.phaseTimer.toFixed(1)}s / ${state.restDuration.toFixed(1)}s`;
+
+            } else if (state.status === 'COMPLETE') {
+                badge.textContent = 'WORKOUT COMPLETE';
+                badge.className = 'font-mono font-bold text-clinical-emerald uppercase';
+                promptText.textContent = '✅ SUSTAINED HOLD ENDURANCE DRILL FINISHED';
+                promptBox.className = 'bg-clinical-card/90 backdrop-blur px-4 py-2.5 rounded-xl border border-clinical-emerald shadow-xl transition-all glow-emerald';
+            }
+        }
+
+        function renderRepGrid() {
+            const grid = document.getElementById('rep-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= state.targetReps; i++) {
+                const repObj = state.repLogs.find(r => r.rep === i);
+                const item = document.createElement('div');
+                item.className = `p-1.5 rounded text-center border text-[10px] font-mono ${
+                    repObj ? 'bg-clinical-teal/20 border-clinical-teal text-clinical-teal font-bold' : 
+                    (state.currentRep === i ? 'bg-clinical-border border-slate-400 text-white animate-pulse' : 'bg-clinical-bg border-clinical-border text-clinical-muted')
+                }`;
+                item.innerHTML = `<div>R${i}</div><div>${repObj ? repObj.stabilityIndex + '%' : '--'}</div>`;
+                grid.appendChild(item);
+            }
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            resizeSEMGCanvas();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        // Export Clinical Telemetry JSON
+        function exportSessionJSON() {
+            const payload = {
+                action: "Action 6: Sustained Endurance Holds (Slow-Twitch Training)",
+                timestamp: new Date().toISOString(),
+                protocol: {
+                    holdDurationSec: state.holdDuration,
+                    mandatoryRestSec: state.restDuration,
+                    targetReps: state.targetReps,
+                    targetIntensityVmvc: "70% (+/-10%)"
+                },
+                repLogs: state.repLogs,
+                clinicalMetrics: {
+                    avgStabilityIndex: Math.round(state.repLogs.reduce((a, b) => a + b.stabilityIndex, 0) / (state.repLogs.length || 1)),
+                    avgTimeInZonePct: Math.round(state.repLogs.reduce((a, b) => a + b.timeInZonePct, 0) / (state.repLogs.length || 1)),
+                    accumulatedFatigueIndex: Math.round(state.fatigueAccumulation),
+                    abdominalCheatSpikes: state.cheatSpikes
+                }
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Action6_EnduranceHolds_Telemetry_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Clinical telemetry JSON exported.");
+        }
+    </script>
+</body>
+</html>

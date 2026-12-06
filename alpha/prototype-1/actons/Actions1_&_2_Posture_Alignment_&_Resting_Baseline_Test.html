@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f8f6">
+  <title>Actions 1 &amp; 2: Posture and Resting Baseline | PelviCare</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #203630;
+      background: #f4f8f6;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; padding: 48px 20px; background: radial-gradient(ellipse at 85% 0, #e0f4e9, transparent 40%), #f4f8f6; }
+    main { width: min(840px, 100%); margin: 0 auto; }
+    .eyebrow { margin: 0 0 10px; color: #0d9488; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; }
+    h1, h2 { font-family: "Segoe UI", system-ui, sans-serif; letter-spacing: -.5px; }
+    h1 { margin: 0 0 10px; font-size: clamp(26px, 5vw, 38px); }
+    .intro { max-width: 640px; margin: 0; color: #6b7d76; font-size: 14px; line-height: 1.7; }
+    .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 30px 0 20px; }
+    article, .note { border: 1px solid #e1ece6; border-radius: 15px; background: rgba(255,255,255,.92); box-shadow: 0 8px 26px rgba(35,67,54,.05); }
+    article { display: flex; flex-direction: column; padding: 21px; }
+    .number { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 18px; border-radius: 12px; color: #0f766e; background: #e8f8f2; font-size: 13px; font-weight: 700; }
+    h2 { margin: 0 0 9px; font-size: 18px; }
+    article p { margin: 0; color: #647b70; font-size: 13px; line-height: 1.7; }
+    .reference { display: block; margin-top: 15px; padding: 10px 11px; border-radius: 9px; color: #477060; background: #f2f8f4; font-size: 11px; line-height: 1.5; }
+    .link { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; margin-top: auto; padding-top: 17px; color: #0f766e; font-size: 12px; font-weight: 700; text-decoration: none; }
+    .link:hover { text-decoration: underline; }
+    .note { padding: 15px 17px; border-color: #f0dfb8; color: #78653b; font-size: 12px; line-height: 1.7; }
+    @media (max-width: 600px) {
+      body { padding: 30px 15px; }
+      .steps { grid-template-columns: 1fr; }
+      article { min-height: 225px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      article { animation: rise-in .45s ease both; }
+      article:nth-child(2) { animation-delay: .12s; }
+      @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">PELVICARE · SESSION SETUP</p>
+    <h1>Posture, then resting baseline</h1>
+    <p class="intro">These two setup steps help the patient settle into a supported position and establish a relaxed starting sensor reference before the effort-focused actions.</p>
+    <section class="steps" aria-label="Actions 1 and 2">
+      <article>
+        <span class="number">01</span>
+        <h2>Posture &amp; alignment</h2>
+        <p>Allow about 30 seconds to settle into a comfortable, supported position. Stay relaxed, breathe normally, and do not deliberately squeeze during this step.</p>
+        <span class="reference"><strong>Prototype reference:</strong> 30-second supported position; no deliberate squeeze.</span>
+        <a class="link" href="./Posture_%26_Ergonomic_Alignment.html">Open posture guide <span aria-hidden="true">→</span></a>
+      </article>
+      <article>
+        <span class="number">02</span>
+        <h2>Resting baseline</h2>
+        <p>Capture five seconds of quiet sensor readings while the patient relaxes and breathes normally. The session uses the average raw ADC reading as its resting reference.</p>
+        <span class="reference"><strong>Prototype reference:</strong> 5-second quiet capture; raw ADC baseline, not a diagnosis.</span>
+        <a class="link" href="./resting_base_line_test.html">Open baseline guide <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+    <aside class="note"><strong>Clinical note:</strong> These are prototype setup cues, not validated fitting or treatment instructions. Use the patient’s clinician-approved care plan and the specific device guidance. Sensor readings depend on placement, hardware, and calibration.</aside>
+  </main>
+</body>
+</html>

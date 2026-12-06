@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action 8: Step-Wise "Ladder" Squeeze & Neuromuscular Cool-Down</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js and OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
+        }
+        .glow-purple {
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        canvas {
+            display: block;
+            outline: none;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-slate-900 text-slate-100 select-none overflow-hidden">
+
+    <!-- Header / Navbar -->
+    <header class="h-14 bg-slate-800/80 border-b border-slate-700/60 px-4 flex items-center justify-between backdrop-blur shrink-0 z-10">
+        <div class="flex items-center space-x-3">
+            <div class="bg-cyan-500/20 text-cyan-400 p-2 rounded-lg border border-cyan-500/30">
+                <i class="fa-solid font-bold fa-stairs text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-base font-bold tracking-wide text-slate-100 flex items-center gap-2">
+                    Action 8: Step-Wise "Ladder" Squeeze & Neuromuscular Cool-Down
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">Motor Control & Tonus Release</span>
+                </h1>
+                <p class="text-xs text-slate-400">Graded Tension Control (30% &#8594; 60% &#8594; 90% &#8594; 60% &#8594; 30% V<sub>mvc</sub>) &amp; Hypertonicity Release</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+            <div class="flex items-center bg-slate-900/80 rounded-lg p-1 border border-slate-700/80 text-xs">
+                <span class="px-2 py-1 text-slate-400">Pacer Mode:</span>
+                <button id="pacerBtn" onclick="togglePacer()" class="px-3 py-1 rounded-md bg-slate-700 hover:bg-slate-600 font-medium transition text-slate-200">
+                    <i class="fa-solid fa-robot mr-1"></i> Off
+                </button>
+            </div>
+            <button onclick="exportTelemetryJSON()" class="px-3 py-1.5 bg-slate-700/80 hover:bg-slate-600 text-xs font-semibold rounded-lg border border-slate-600 transition flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300">
+                <i class="fa-solid fa-download"></i> Export Telemetry JSON
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden">
+
+        <!-- Left Controls & Ladder Panel -->
+        <aside class="w-80 bg-slate-800/40 border-r border-slate-700/50 p-4 flex flex-col space-y-4 shrink-0 overflow-y-auto">
+            
+            <!-- Protocol Status Card -->
+            <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Current Protocol Step</span>
+                    <span id="stepBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">Step 1 of 6</span>
+                </div>
+                <div id="stepTitle" class="text-sm font-bold text-slate-200">Ascending Tier 1: 30% V<sub>mvc</sub></div>
+                <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-700">
+                    <div id="stepProgressBar" class="bg-gradient-to-r from-cyan-500 to-purple-500 h-full w-0 transition-all duration-200"></div>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400 pt-1">
+                    <span>Target: <b id="targetPercentVal" class="text-cyan-400">30%</b></span>
+                    <span>Timer: <b id="stepTimerVal" class="text-purple-400">3.0s</b></span>
+                </div>
+            </div>
+
+            <!-- Ladder Staircase Graphical View -->
+            <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/80 space-y-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Graded Tension Ladder</span>
+                
+                <div class="relative flex flex-col space-y-1.5 pl-2">
+                    <!-- Step 90% -->
+                    <div id="ladderStep-90" class="flex items-center space-x-2 transition-all p-1.5 rounded-lg border border-transparent">
+                        <div class="w-12 text-right text-xs font-bold text-purple-400">90%</div>
+                        <div class="flex-1 bg-slate-900 h-4 rounded border border-slate-700 overflow-hidden relative">
+                            <div class="h-full bg-purple-500/30 w-full"></div>
+                            <div id="marker-90" class="absolute top-0 bottom-0 left-0 bg-purple-500 transition-all w-0"></div>
+                        </div>
+                        <span class="text-[10px] text-slate-400 w-12 text-center">Peak</span>
+                    </div>
+
+                    <!-- Step 60% -->
+                    <div id="ladderStep-60" class="flex items-center space-x-2 transition-all p-1.5 rounded-lg border border-transparent">
+                        <div class="w-12 text-right text-xs font-bold text-cyan-400">60%</div>
+                        <div class="flex-1 bg-slate-900 h-4 rounded border border-slate-700 overflow-hidden relative">
+                            <div class="h-full bg-cyan-500/30 w-full"></div>
+                            <div id="marker-60" class="absolute top-0 bottom-0 left-0 bg-cyan-500 transition-all w-0"></div>
+                        </div>
+                        <span class="text-[10px] text-slate-400 w-12 text-center">Mid</span>
+                    </div>
+
+                    <!-- Step 30% -->
+                    <div id="ladderStep-30" class="flex items-center space-x-2 transition-all p-1.5 rounded-lg border border-transparent">
+                        <div class="w-12 text-right text-xs font-bold text-blue-400">30%</div>
+                        <div class="flex-1 bg-slate-900 h-4 rounded border border-slate-700 overflow-hidden relative">
+                            <div class="h-full bg-blue-500/30 w-full"></div>
+                            <div id="marker-30" class="absolute top-0 bottom-0 left-0 bg-blue-500 transition-all w-0"></div>
+                        </div>
+                        <span class="text-[10px] text-slate-400 w-12 text-center">Low</span>
+                    </div>
+
+                    <!-- Step 0% Cool-Down -->
+                    <div id="ladderStep-0" class="flex items-center space-x-2 transition-all p-1.5 rounded-lg border border-transparent">
+                        <div class="w-12 text-right text-xs font-bold text-emerald-400">0%</div>
+                        <div class="flex-1 bg-slate-900 h-4 rounded border border-slate-700 overflow-hidden relative">
+                            <div class="h-full bg-emerald-500/30 w-full"></div>
+                            <div id="marker-0" class="absolute top-0 bottom-0 left-0 bg-emerald-500 transition-all w-0"></div>
+                        </div>
+                        <span class="text-[10px] text-slate-400 w-12 text-center">Release</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manual Force Squeeze Slider / Action Controls -->
+            <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/80 space-y-4 flex-1 flex flex-col justify-between">
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Contraction Control</span>
+                        <span id="liveForceDisplay" class="text-lg font-mono font-bold text-cyan-400">0% V<sub>mvc</sub></span>
+                    </div>
+
+                    <!-- Interactive Slider -->
+                    <div>
+                        <input type="range" id="forceSlider" min="0" max="100" value="0" step="0.5" 
+                               class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                               oninput="updateForceFromSlider(this.value)">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                            <span>0%</span>
+                            <span>30%</span>
+                            <span>60%</span>
+                            <span>90%</span>
+                            <span>100%</span>
+                        </div>
+                    </div>
+
+                    <!-- Hold Button -->
+                    <button id="holdBtn" 
+                            onmousedown="startHold()" onmouseup="endHold()" onmouseleave="endHold()"
+                            ontouchstart="startHold(event)" ontouchend="endHold(event)"
+                            class="w-full py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-[0.98] text-white font-bold rounded-xl shadow-lg border border-cyan-400/30 transition flex flex-col items-center justify-center space-y-1">
+                        <span class="text-sm tracking-wider uppercase"><i class="fa-solid fa-hand-fist mr-2"></i>Hold to Squeeze</span>
+                        <span class="text-[10px] text-cyan-200 font-normal">Press &amp; hold Spacebar or mouse button</span>
+                    </button>
+                </div>
+
+                <!-- Simulation Control Buttons -->
+                <div class="pt-2 border-t border-slate-700/60 flex gap-2">
+                    <button onclick="startRoutine()" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white rounded-lg transition">
+                        <i class="fa-solid fa-play mr-1"></i> Start Test
+                    </button>
+                    <button onclick="resetRoutine()" class="py-2 px-3 bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-300 rounded-lg transition">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center 3D Viewport & Overlay Canvas -->
+        <main class="flex-1 relative bg-slate-950 overflow-hidden flex flex-col">
+            
+            <!-- 3D Render Area -->
+            <div id="canvasContainer" class="relative flex-1 w-full h-full">
+                <!-- Three.js canvas injected here -->
+                
+                <!-- Target Guidance Overlay Box -->
+                <div class="absolute top-4 left-4 bg-slate-900/80 backdrop-blur border border-slate-700/80 p-3 rounded-xl pointer-events-none space-y-1.5 shadow-xl max-w-xs">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Target Tolerance Band</div>
+                    <div class="flex items-center space-x-2 text-xs font-semibold">
+                        <span id="toleranceStatus" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">In Target Band (±10%)</span>
+                    </div>
+                    <p id="pacerGuidanceText" class="text-xs text-slate-300 pt-1">
+                        Gradually increase contraction to match target stair step.
+                    </p>
+                </div>
+
+                <!-- 3D Camera Angles Bar -->
+                <div class="absolute top-4 right-4 bg-slate-900/80 backdrop-blur border border-slate-700/80 p-1.5 rounded-xl flex space-x-1">
+                    <button onclick="setCameraAngle('iso')" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition font-medium">Isometric</button>
+                    <button onclick="setCameraAngle('front')" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition font-medium">Front</button>
+                    <button onclick="setCameraAngle('side')" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition font-medium">Side</button>
+                    <button onclick="setCameraAngle('pelvis')" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded-lg transition font-medium border border-cyan-500/30">Pelvis Focus</button>
+                </div>
+
+                <!-- Live 3D Anatomical Legend Overlay -->
+                <div class="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur border border-slate-700/80 p-2.5 rounded-xl text-xs space-y-1.5 text-slate-300">
+                    <div class="font-bold text-[11px] uppercase tracking-wider text-slate-400">Neuromuscular Map</div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span>
+                        <span>Pelvic Floor Muscle Ring (Levator Ani)</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-3 h-3 rounded-full bg-purple-500 inline-block"></span>
+                        <span>Motor Unit Recruitment Activation</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>
+                        <span>Tonus Release Zone (Cool-Down)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Live sEMG Waveform Graph Stream -->
+            <div class="h-44 bg-slate-900 border-t border-slate-800 p-3 flex flex-col justify-between shrink-0 relative">
+                <div class="flex justify-between items-center mb-1">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-wave-square text-cyan-400 text-xs"></i>
+                        <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Real-time sEMG Signal Stream (mV / % V<sub>mvc</sub>)</span>
+                    </div>
+                    <div class="flex items-center space-x-4 text-xs font-mono">
+                        <span class="flex items-center gap-1.5 text-cyan-400"><span class="w-2 h-2 rounded-full bg-cyan-400"></span> Live Force Signal</span>
+                        <span class="flex items-center gap-1.5 text-purple-400"><span class="w-2 h-2 rounded-full bg-purple-400"></span> Ladder Target Baseline</span>
+                    </div>
+                </div>
+                
+                <!-- Canvas Waveform Plot -->
+                <div class="flex-1 w-full bg-slate-950 rounded-lg border border-slate-800 overflow-hidden relative">
+                    <canvas id="emgCanvas" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Side Telemetry & Performance Dashboard -->
+        <aside class="w-80 bg-slate-800/40 border-l border-slate-700/50 p-4 flex flex-col space-y-4 shrink-0 overflow-y-auto">
+            
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-line text-cyan-400"></i> Clinical Telemetry Metrics
+            </h2>
+
+            <!-- Metric Card 1: Fine Motor Accuracy -->
+            <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/80 space-y-1">
+                <div class="text-xs text-slate-400">Fine-Motor Grading Score</div>
+                <div class="flex items-baseline justify-between">
+                    <div id="accuracyScore" class="text-2xl font-bold font-mono text-cyan-400">100.0%</div>
+                    <span id="accuracyBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Optimal</span>
+                </div>
+                <p class="text-[11px] text-slate-400">Measures precise step-level tension maintenance within target bounds.</p>
+            </div>
+
+            <!-- Metric Card 2: Step Target Match Accuracy -->
+            <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/80 space-y-1">
+                <div class="text-xs text-slate-400">Target Step Match Index</div>
+                <div id="stepMatchVal" class="text-2xl font-bold font-mono text-purple-400">0.0 / 5 Steps</div>
+                <p class="text-[11px] text-slate-400">Successfully completed 3s steady holds without overshooting.</p>
+            </div>
+
+            <!-- Metric Card 3: Hypertonicity Clear Rate -->
+            <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/80 space-y-1">
+                <div class="text-xs text-slate-400">Hypertonicity Clear Rate (0% Resting Baseline)</div>
+                <div class="flex items-baseline justify-between">
+                    <div id="clearRateVal" class="text-2xl font-bold font-mono text-emerald-400">-- %</div>
+                    <i class="fa-solid fa-leaf text-emerald-400 text-sm"></i>
+                </div>
+                <p class="text-[11px] text-slate-400">Residual tonus remaining during final 30s relaxation phase.</p>
+            </div>
+
+            <!-- Clinical Protocol Guidance -->
+            <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/80 space-y-2 text-xs flex-1">
+                <div class="font-bold text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-cyan-400"></i> Clinical Purpose
+                </div>
+                <p class="text-slate-400 leading-relaxed">
+                    Action 8 trains <b>graded motor unit recruitment</b>. Standard contractions are binary (all-or-nothing); this ladder sequence develops fine-grained control for pelvic stability and ensures post-exercise muscle tonus returns completely to resting zero.
+                </p>
+                <div class="pt-2 border-t border-slate-700/60 space-y-1 text-slate-300 font-medium">
+                    <div class="flex justify-between"><span>Ascending Ladder:</span> <span class="text-cyan-400">30% &#8594; 60% &#8594; 90%</span></div>
+                    <div class="flex justify-between"><span>Descending Ladder:</span> <span class="text-purple-400">60% &#8594; 30%</span></div>
+                    <div class="flex justify-between"><span>Cool-Down Phase:</span> <span class="text-emerald-400">30s Rest Release</span></div>
+                </div>
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        /* --- Protocol & State Machine Setup --- */
+        const LADDER_STEPS = [
+            { id: 1, name: "Ascending Tier 1: 30% Vmvc", target: 30, duration: 3.0, type: 'hold' },
+            { id: 2, name: "Ascending Tier 2: 60% Vmvc", target: 60, duration: 3.0, type: 'hold' },
+            { id: 3, name: "Ascending Tier 3: 90% Vmvc (Peak)", target: 90, duration: 3.0, type: 'hold' },
+            { id: 4, name: "Descending Tier 1: 60% Vmvc", target: 60, duration: 3.0, type: 'hold' },
+            { id: 5, name: "Descending Tier 2: 30% Vmvc", target: 30, duration: 3.0, type: 'hold' },
+            { id: 6, name: "Final Neuromuscular Cool-Down (0%)", target: 0, duration: 30.0, type: 'cooldown' }
+        ];
+
+        let currentStepIdx = 0;
+        let stepTimer = 0;
+        let isRunning = false;
+        let currentForce = 0; // 0 to 100
+        let targetForce = 30;
+        let isHolding = false;
+        let isPacerActive = false;
+
+        // Analytics Tracking
+        let totalTimeInStep = 0;
+        let timeInTolerance = 0;
+        let completedSteps = 0;
+        let hypertonicitySamples = [];
+        let emgHistory = [];
+        let emgTargetHistory = [];
+
+        /* --- Three.js 3D Scene Setup --- */
+        let scene, camera, renderer, controls;
+        let pelvicRingMesh, pelvisCore, chairMesh, humanoidGroup;
+
+        function init3DScene() {
+            const container = document.getElementById('canvasContainer');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 1.8, 3.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.target.set(0, 0.8, 0);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x334155, 1.5);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(3, 5, 4);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const pointLight = new THREE.PointLight(0x0ea5e9, 2, 5);
+            pointLight.position.set(0, 0.8, 0);
+            scene.add(pointLight);
+
+            // Grid Floor
+            const gridHelper = new THREE.GridHelper(10, 20, 0x334155, 0x1e293b);
+            gridHelper.position.y = 0;
+            scene.add(gridHelper);
+
+            // Build Seated Humanoid & Ergonomic Chair Visual Models
+            buildErgonomicChair();
+            buildHumanoidFigure();
+            buildPelvicFloorMesh();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function buildErgonomicChair() {
+            chairMesh = new THREE.Group();
+            
+            // Seat Cushion
+            const seatGeo = new THREE.BoxGeometry(1.2, 0.1, 1.2);
+            const seatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+            const seat = new THREE.Mesh(seatGeo, seatMat);
+            seat.position.set(0, 0.6, 0);
+            chairMesh.add(seat);
+
+            // Backrest
+            const backGeo = new THREE.BoxGeometry(1.1, 1.2, 0.1);
+            const back = new THREE.Mesh(backGeo, seatMat);
+            back.position.set(0, 1.2, -0.55);
+            chairMesh.add(back);
+
+            // Stem & Base
+            const stemGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.6);
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.2 });
+            const stem = new THREE.Mesh(stemGeo, metalMat);
+            stem.position.set(0, 0.3, 0);
+            chairMesh.add(stem);
+
+            scene.add(chairMesh);
+        }
+
+        function buildHumanoidFigure() {
+            humanoidGroup = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: 0x334155,
+                transparent: true,
+                opacity: 0.7,
+                roughness: 0.4
+            });
+
+            // Torso
+            const torsoGeo = new THREE.CylinderGeometry(0.35, 0.28, 1.0, 16);
+            const torso = new THREE.Mesh(torsoGeo, bodyMat);
+            torso.position.set(0, 1.25, -0.1);
+            humanoidGroup.add(torso);
+
+            // Pelvic Core Structure
+            const pelvisGeo = new THREE.SphereGeometry(0.32, 16, 16);
+            pelvisCore = new THREE.Mesh(pelvisGeo, bodyMat);
+            pelvisCore.position.set(0, 0.8, -0.05);
+            humanoidGroup.add(pelvisCore);
+
+            // Thighs (Seated Position)
+            const thighGeo = new THREE.CylinderGeometry(0.12, 0.1, 0.8, 16);
+            
+            const thighL = new THREE.Mesh(thighGeo, bodyMat);
+            thighL.rotation.x = Math.PI / 2;
+            thighL.position.set(-0.22, 0.65, 0.35);
+            humanoidGroup.add(thighL);
+
+            const thighR = new THREE.Mesh(thighGeo, bodyMat);
+            thighR.rotation.x = Math.PI / 2;
+            thighR.position.set(0.22, 0.65, 0.35);
+            humanoidGroup.add(thighR);
+
+            scene.add(humanoidGroup);
+        }
+
+        function buildPelvicFloorMesh() {
+            // Dynamic multi-ring anatomical pelvic floor indicator
+            const ringGeo = new THREE.TorusGeometry(0.22, 0.03, 16, 32);
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                emissive: 0x0ea5e9,
+                emissiveIntensity: 0.5,
+                wireframe: true
+            });
+
+            pelvicRingMesh = new THREE.Mesh(ringGeo, ringMat);
+            pelvicRingMesh.rotation.x = Math.PI / 2;
+            pelvicRingMesh.position.set(0, 0.75, -0.05);
+            scene.add(pelvicRingMesh);
+        }
+
+        function updatePelvicFloorVisuals() {
+            if (!pelvicRingMesh) return;
+
+            // Scale geometry slightly on contraction amplitude
+            const scaleFactor = 1.0 - (currentForce / 100) * 0.35;
+            pelvicRingMesh.scale.set(scaleFactor, scaleFactor, 1.0 + (currentForce / 100) * 0.4);
+
+            // Dynamic color shift based on active ladder step target
+            let targetColor = new THREE.Color(0x0ea5e9); // Default cyan
+            if (targetForce === 30) targetColor.setHex(0x3b82f6); // Blue
+            else if (targetForce === 60) targetColor.setHex(0x0ea5e9); // Cyan
+            else if (targetForce === 90) targetColor.setHex(0x8b5cf6); // Purple
+            else if (targetForce === 0) targetColor.setHex(0x10b981); // Emerald Cool-down
+
+            pelvicRingMesh.material.color.lerp(targetColor, 0.1);
+            pelvicRingMesh.material.emissive.lerp(targetColor, 0.1);
+            pelvicRingMesh.material.emissiveIntensity = 0.3 + (currentForce / 100) * 1.5;
+        }
+
+        /* --- Camera Angle Controls --- */
+        function setCameraAngle(angleKey) {
+            if (angleKey === 'iso') {
+                camera.position.set(0, 1.8, 3.5);
+                controls.target.set(0, 0.8, 0);
+            } else if (angleKey === 'front') {
+                camera.position.set(0, 1.0, 3.2);
+                controls.target.set(0, 0.9, 0);
+            } else if (angleKey === 'side') {
+                camera.position.set(3.2, 1.0, 0);
+                controls.target.set(0, 0.9, 0);
+            } else if (angleKey === 'pelvis') {
+                camera.position.set(0, 0.9, 1.5);
+                controls.target.set(0, 0.78, 0);
+            }
+            controls.update();
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvasContainer');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        /* --- Interactive Force Squeeze & Pacer Handlers --- */
+        function startHold(e) {
+            if (e) e.preventDefault();
+            isHolding = true;
+        }
+
+        function endHold(e) {
+            if (e) e.preventDefault();
+            isHolding = false;
+        }
+
+        // Keypress listeners for Spacebar
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.repeat) {
+                isHolding = true;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                isHolding = false;
+            }
+        });
+
+        function updateForceFromSlider(val) {
+            currentForce = parseFloat(val);
+        }
+
+        function togglePacer() {
+            isPacerActive = !isPacerActive;
+            const btn = document.getElementById('pacerBtn');
+            if (isPacerActive) {
+                btn.className = "px-3 py-1 rounded-md bg-cyan-500/20 text-cyan-300 font-medium transition border border-cyan-500/30";
+                btn.innerHTML = `<i class="fa-solid fa-robot mr-1"></i> Auto-Guide`;
+            } else {
+                btn.className = "px-3 py-1 rounded-md bg-slate-700 hover:bg-slate-600 font-medium transition text-slate-200";
+                btn.innerHTML = `<i class="fa-solid fa-robot mr-1"></i> Off`;
+            }
+        }
+
+        /* --- Ladder Protocol State Engine --- */
+        function startRoutine() {
+            isRunning = true;
+            currentStepIdx = 0;
+            loadStep(currentStepIdx);
+        }
+
+        function resetRoutine() {
+            isRunning = false;
+            currentStepIdx = 0;
+            stepTimer = 0;
+            currentForce = 0;
+            totalTimeInStep = 0;
+            timeInTolerance = 0;
+            completedSteps = 0;
+            hypertonicitySamples = [];
+            document.getElementById('forceSlider').value = 0;
+            loadStep(0);
+            updateUI();
+        }
+
+        function loadStep(idx) {
+            if (idx >= LADDER_STEPS.length) {
+                // Routine Complete
+                isRunning = false;
+                document.getElementById('stepTitle').innerText = "Protocol Complete";
+                document.getElementById('pacerGuidanceText').innerText = "Excellent control! Action 8 Neuromuscular Cool-down complete.";
+                return;
+            }
+
+            const step = LADDER_STEPS[idx];
+            targetForce = step.target;
+            stepTimer = step.duration;
+            totalTimeInStep = 0;
+            timeInTolerance = 0;
+
+            document.getElementById('stepBadge').innerText = `Step ${idx + 1} of 6`;
+            document.getElementById('stepTitle').innerText = step.name;
+            document.getElementById('targetPercentVal').innerText = `${step.target}%`;
+            
+            // Highlight Ladder Tier in UI
+            [0, 30, 60, 90].forEach(level => {
+                const el = document.getElementById(`ladderStep-${level}`);
+                if (el) el.classList.remove('bg-slate-700/80', 'border-cyan-500/50', 'glow-cyan');
+            });
+            const activeEl = document.getElementById(`ladderStep-${step.target}`);
+            if (activeEl) activeEl.classList.add('bg-slate-700/80', 'border-cyan-500/50', 'glow-cyan');
+        }
+
+        function updateProtocolLogic(deltaTime) {
+            if (!isRunning) return;
+
+            const currentStep = LADDER_STEPS[currentStepIdx];
+
+            // Pacer Auto-Drive Mode Simulation
+            if (isPacerActive) {
+                // Ramp smooth approach to target force
+                currentForce += (targetForce - currentForce) * 0.1;
+                document.getElementById('forceSlider').value = currentForce;
+            } else if (isHolding) {
+                // Smooth rise when holding button/space
+                currentForce = Math.min(100, currentForce + deltaTime * 40);
+                document.getElementById('forceSlider').value = currentForce;
+            } else if (!isPacerActive) {
+                // Smooth fall when released
+                currentForce = Math.max(0, currentForce - deltaTime * 50);
+                document.getElementById('forceSlider').value = currentForce;
+            }
+
+            // Step Progress Logic
+            stepTimer -= deltaTime;
+            totalTimeInStep += deltaTime;
+
+            // Check if current force is within tolerance (±10% Vmvc)
+            const lowerBound = Math.max(0, targetForce - 10);
+            const upperBound = targetForce + 10;
+            const inTolerance = (currentForce >= lowerBound && currentForce <= upperBound);
+
+            if (inTolerance) {
+                timeInTolerance += deltaTime;
+            }
+
+            // Sample hypertonicity clear rate during final 0% cool-down phase
+            if (currentStep.type === 'cooldown') {
+                hypertonicitySamples.push(currentForce);
+            }
+
+            if (stepTimer <= 0) {
+                if (timeInTolerance / totalTimeInStep >= 0.7) {
+                    completedSteps++;
+                }
+                currentStepIdx++;
+                loadStep(currentStepIdx);
+            }
+        }
+
+        /* --- UI & Telemetry Updates --- */
+        function updateUI() {
+            // Update Force Display Text
+            document.getElementById('liveForceDisplay').innerHTML = `${currentForce.toFixed(1)}% V<sub>mvc</sub>`;
+            document.getElementById('stepTimerVal').innerText = `${Math.max(0, stepTimer).toFixed(1)}s`;
+
+            // Progress Bar
+            const currentStep = LADDER_STEPS[currentStepIdx] || LADDER_STEPS[0];
+            const pct = Math.max(0, Math.min(100, ((currentStep.duration - stepTimer) / currentStep.duration) * 100));
+            document.getElementById('stepProgressBar').style.width = `${pct}%`;
+
+            // Ladder Step Visual Indicators Progress fill
+            [0, 30, 60, 90].forEach(level => {
+                const marker = document.getElementById(`marker-${level}`);
+                if (marker) {
+                    if (targetForce === level) {
+                        const levelPct = Math.min(100, (currentForce / (level || 10)) * 100);
+                        marker.style.width = `${Math.min(100, (currentForce / 100) * 100)}%`;
+                    } else {
+                        marker.style.width = '0%';
+                    }
+                }
+            });
+
+            // Tolerance Band Status
+            const lowerBound = Math.max(0, targetForce - 10);
+            const upperBound = targetForce + 10;
+            const statusBox = document.getElementById('toleranceStatus');
+            
+            if (currentForce >= lowerBound && currentForce <= upperBound) {
+                statusBox.className = "px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+                statusBox.innerText = "In Target Band (±10%)";
+            } else if (currentForce < lowerBound) {
+                statusBox.className = "px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30";
+                statusBox.innerText = "Under Target Squeeze";
+            } else {
+                statusBox.className = "px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30";
+                statusBox.innerText = "Overshoot Detected";
+            }
+
+            // Metrics Update
+            const accuracyScore = totalTimeInStep > 0 ? (timeInTolerance / totalTimeInStep) * 100 : 100;
+            document.getElementById('accuracyScore').innerText = `${accuracyScore.toFixed(1)}%`;
+            document.getElementById('stepMatchVal').innerText = `${completedSteps} / 5 Steps`;
+
+            if (hypertonicitySamples.length > 0) {
+                const avgResidual = hypertonicitySamples.reduce((a, b) => a + b, 0) / hypertonicitySamples.length;
+                const clearRate = Math.max(0, 100 - avgResidual);
+                document.getElementById('clearRateVal').innerText = `${clearRate.toFixed(1)}%`;
+            }
+        }
+
+        /* --- sEMG Live Waveform Canvas Render --- */
+        function initEMGCanvas() {
+            const canvas = document.getElementById('emgCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Adjust internal canvas size
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            function drawEMG() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Push new data points
+                emgHistory.push(currentForce);
+                emgTargetHistory.push(targetForce);
+                if (emgHistory.length > canvas.width / 3) {
+                    emgHistory.shift();
+                    emgTargetHistory.shift();
+                }
+
+                // Draw Grid Lines
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 1;
+                for (let y = 0; y < canvas.height; y += 20) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+
+                // Draw Target Staircase Baseline (Purple Line)
+                ctx.strokeStyle = '#8b5cf6';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                for (let i = 0; i < emgTargetHistory.length; i++) {
+                    const x = i * 3;
+                    const y = canvas.height - (emgTargetHistory[i] / 100) * (canvas.height - 20) - 10;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Draw Live Contraction Waveform (Cyan Line)
+                ctx.strokeStyle = '#0ea5e9';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < emgHistory.length; i++) {
+                    const x = i * 3;
+                    // Add small biological noise wiggle
+                    const noise = isRunning ? (Math.random() - 0.5) * 2 : 0;
+                    const val = Math.max(0, emgHistory[i] + noise);
+                    const y = canvas.height - (val / 100) * (canvas.height - 20) - 10;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                requestAnimationFrame(drawEMG);
+            }
+            drawEMG();
+        }
+
+        /* --- Export Telemetry JSON --- */
+        function exportTelemetryJSON() {
+            const telemetryData = {
+                protocol: "Action 8: Step-Wise Ladder Squeeze & Neuromuscular Cool-Down",
+                timestamp: new Date().toISOString(),
+                metrics: {
+                    fineMotorAccuracyScore: document.getElementById('accuracyScore').innerText,
+                    stepTargetMatchCount: completedSteps,
+                    hypertonicityClearRate: document.getElementById('clearRateVal').innerText,
+                    totalStepsCompleted: currentStepIdx
+                },
+                rawSignalSamples: emgHistory
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(telemetryData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Action8_Ladder_Telemetry_${Date.now()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        /* --- Animation & Main Loop --- */
+        let lastTime = performance.now();
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const now = performance.now();
+            const deltaTime = (now - lastTime) / 1000;
+            lastTime = now;
+
+            updateProtocolLogic(deltaTime);
+            updatePelvicFloorVisuals();
+            updateUI();
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function() {
+            init3DScene();
+            initEMGCanvas();
+            loadStep(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

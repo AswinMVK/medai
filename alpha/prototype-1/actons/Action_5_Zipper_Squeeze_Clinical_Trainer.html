@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action 5: The "Zipper" Squeeze (Sequential Engagement)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        clinical: {
+                            bg: '#0B1017',
+                            card: '#131C27',
+                            border: '#1E2D3D',
+                            teal: '#00F2C3',
+                            tealDark: '#008F7A',
+                            cyan: '#00D8F6',
+                            purple: '#8A2BE2',
+                            warning: '#FFB020',
+                            danger: '#FF4D4D',
+                            text: '#E2E8F0',
+                            muted: '#64748B'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0B1017;
+            color: #E2E8F0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B1017;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E2D3D;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00F2C3;
+        }
+        /* Canvas Styling */
+        #three-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: #1E2D3D;
+            height: 8px;
+            border-radius: 4px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #00F2C3;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 242, 195, 0.6);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .glow-teal {
+            box-shadow: 0 0 15px rgba(0, 242, 195, 0.25);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(0, 216, 246, 0.25);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans antialiased overflow-hidden">
+
+    <!-- Top Navigation / Header -->
+    <header class="h-14 border-b border-clinical-border bg-clinical-card px-4 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-clinical-teal/20 border border-clinical-teal flex items-center justify-center text-clinical-teal">
+                <i class="fa-solid font-mono font-bold text-sm">A5</i>
+            </div>
+            <div>
+                <h1 class="text-sm font-semibold tracking-wide text-white flex items-center gap-2">
+                    ACTION 5: THE "ZIPPER" SQUEEZE
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-clinical-teal/10 text-clinical-teal border border-clinical-teal/30">Sequential Recruitment</span>
+                </h1>
+                <p class="text-[11px] text-clinical-muted">Posterior-to-Anterior Pelvic Floor Motor Unit Activation</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3 text-xs">
+            <!-- Stage Indicator Pills -->
+            <div class="hidden md:flex items-center space-x-2 bg-clinical-bg/80 px-3 py-1.5 rounded-lg border border-clinical-border">
+                <span class="text-clinical-muted">Active Zone:</span>
+                <span id="active-zone-pill" class="font-mono font-semibold text-clinical-teal">01: Posterior Sphincter</span>
+            </div>
+
+            <!-- Export Button -->
+            <button id="btn-export-json" onclick="exportClinicalData()" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-clinical-border hover:bg-clinical-teal/20 hover:border-clinical-teal border border-transparent text-white transition text-xs font-medium">
+                <i class="fa-solid fa-file-export text-clinical-teal"></i>
+                <span>Export Telemetry</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden relative">
+
+        <!-- Left / Center Viewport Column (3D Rendering) -->
+        <main class="lg:col-span-8 flex flex-col h-full relative bg-clinical-bg">
+            <!-- 3D Canvas Container -->
+            <div class="relative flex-1 w-full h-full">
+                <canvas id="three-canvas"></canvas>
+
+                <!-- Floating Camera Toolbar -->
+                <div class="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5 bg-clinical-card/90 backdrop-blur border border-clinical-border p-1.5 rounded-xl shadow-lg">
+                    <span class="text-[10px] text-clinical-muted px-2 py-1 flex items-center uppercase tracking-wider font-mono font-bold">Views:</span>
+                    <button onclick="setCameraPreset('isometric')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Isometric</button>
+                    <button onclick="setCameraPreset('front')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Front</button>
+                    <button onclick="setCameraPreset('side')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Side</button>
+                    <button onclick="setCameraPreset('pelvis')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-teal/20 border border-clinical-teal text-clinical-teal transition">Pelvis Focus</button>
+                    <button onclick="setCameraPreset('top')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-teal/20 hover:text-clinical-teal transition text-slate-300">Top Down</button>
+                </div>
+
+                <!-- Floating 3D Overlay Overlay Info -->
+                <div class="absolute bottom-4 left-4 z-10 bg-clinical-card/90 backdrop-blur border border-clinical-border p-3 rounded-xl max-w-xs shadow-lg hidden sm:block">
+                    <div class="text-xs font-semibold text-white mb-1 flex items-center justify-between">
+                        <span>Anatomical Zipper Path</span>
+                        <i class="fa-solid fa-arrow-up-long text-clinical-teal"></i>
+                    </div>
+                    <div class="space-y-1.5 text-[11px] text-clinical-muted">
+                        <div class="flex items-center justify-between" id="legend-zone1">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span> 1. Posterior Sphincter</span>
+                            <span class="font-mono text-white" id="legend-z1-val">0%</span>
+                        </div>
+                        <div class="flex items-center justify-between" id="legend-zone2">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-teal-400 inline-block"></span> 2. Mid Pelvic Plate</span>
+                            <span class="font-mono text-white" id="legend-z2-val">0%</span>
+                        </div>
+                        <div class="flex items-center justify-between" id="legend-zone3">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> 3. Anterior Urethral Lock</span>
+                            <span class="font-mono text-white" id="legend-z3-val">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Guidance Overlay Text -->
+                <div class="absolute top-4 right-4 z-10 text-right pointer-events-none">
+                    <div class="bg-clinical-card/80 backdrop-blur px-3 py-1.5 rounded-lg border border-clinical-border inline-block">
+                        <span class="text-[10px] text-clinical-muted block font-mono uppercase">Clinical Cue</span>
+                        <span id="clinical-cue-text" class="text-xs font-medium text-clinical-teal">"Pull zipper from rectum up to bladder..."</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live sEMG Graph Canvas Area -->
+            <div class="h-44 border-t border-clinical-border bg-clinical-card p-3 flex flex-col shrink-0">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-wave-square text-clinical-teal text-xs"></i>
+                        <span class="text-xs font-semibold text-white tracking-wide">MULTICHANNEL sEMG RECRUITMENT SIGNAL</span>
+                    </div>
+                    <div class="flex items-center space-x-4 text-[11px] font-mono">
+                        <span class="text-purple-400"><i class="fa-solid fa-circle text-[8px] mr-1"></i>CH1: Sphincter</span>
+                        <span class="text-teal-400"><i class="fa-solid fa-circle text-[8px] mr-1"></i>CH2: Mid Plate</span>
+                        <span class="text-cyan-400"><i class="fa-solid fa-circle text-[8px] mr-1"></i>CH3: Urethral</span>
+                    </div>
+                </div>
+                <div class="flex-1 relative w-full h-full bg-clinical-bg/90 rounded-lg border border-clinical-border/60 overflow-hidden">
+                    <canvas id="semg-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Control & Telemetry Panel Column -->
+        <aside class="lg:col-span-4 border-l border-clinical-border bg-clinical-card p-4 flex flex-col justify-between overflow-y-auto space-y-4">
+            
+            <!-- Section 1: Interaction & Execution Controls -->
+            <div class="space-y-4">
+                <div class="border-b border-clinical-border pb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center justify-between">
+                        <span>EXECUTION CONTROLS</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-clinical-border text-clinical-teal">Sequential Mode</span>
+                    </h2>
+                    <p class="text-xs text-clinical-muted mt-0.5">Control or auto-run the back-to-front activation wave.</p>
+                </div>
+
+                <!-- Auto-Run Sequence Button -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-autorun" onclick="toggleAutoRun()" class="py-2.5 px-3 rounded-xl bg-clinical-teal hover:bg-clinical-teal/90 text-clinical-bg font-bold text-xs flex items-center justify-center space-x-2 transition shadow-lg glow-teal">
+                        <i id="autorun-icon" class="fa-solid fa-play"></i>
+                        <span id="autorun-text">Start Auto Zipper</span>
+                    </button>
+                    <button id="btn-reset" onclick="resetZipper()" class="py-2.5 px-3 rounded-xl bg-clinical-border hover:bg-slate-700 text-white font-medium text-xs flex items-center justify-center space-x-1.5 transition">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Reset Wave</span>
+                    </button>
+                </div>
+
+                <!-- Zipper Manual Slider -->
+                <div class="bg-clinical-bg/60 p-3 rounded-xl border border-clinical-border space-y-2">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="zipper-slider" class="font-medium text-slate-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-sliders text-clinical-teal text-xs"></i> Zipper Progress
+                        </label>
+                        <span id="slider-val-text" class="font-mono font-bold text-clinical-teal text-sm">0%</span>
+                    </div>
+                    <input id="zipper-slider" type="range" min="0" max="100" value="0" class="w-full cursor-pointer" oninput="onSliderInput(this.value)">
+                    <div class="flex justify-between text-[10px] font-mono text-clinical-muted pt-0.5">
+                        <span>0% (Posterior)</span>
+                        <span>50% (Mid)</span>
+                        <span>100% (Anterior)</span>
+                    </div>
+                </div>
+
+                <!-- Tactile Hold Button / Key Cue -->
+                <div class="bg-clinical-bg/60 p-3 rounded-xl border border-clinical-border text-center space-y-2">
+                    <span class="text-[11px] text-clinical-muted block">Tactile Practice (Press & Hold)</span>
+                    <button id="btn-tactile-hold" 
+                            onmousedown="startTactileHold()" onmouseup="endTactileHold()" onmouseleave="endTactileHold()"
+                            ontouchstart="startTactileHold()" ontouchend="endTactileHold()"
+                            class="w-full py-3 rounded-xl border-2 border-dashed border-clinical-teal/50 hover:border-clinical-teal bg-clinical-teal/5 active:bg-clinical-teal/20 transition flex flex-col items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-hand-pointer text-clinical-teal text-base mb-1"></i>
+                        <span class="text-xs font-bold text-white">PRESS & HOLD SPACEBAR / BUTTON</span>
+                        <span class="text-[10px] text-clinical-muted">Simulates continuous upward zipper engagement</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Section 2: Clinical Telemetry Metrics -->
+            <div class="space-y-3">
+                <div class="border-b border-clinical-border pb-2">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Real-time Telemetry</h2>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <!-- Metric 1: V_mvc Ratio -->
+                    <div class="bg-clinical-bg/80 p-2.5 rounded-lg border border-clinical-border">
+                        <span class="text-[10px] text-clinical-muted block font-mono">TARGET V_mvc RATIO</span>
+                        <div class="flex items-baseline space-x-1 mt-1">
+                            <span id="vmvc-value" class="text-xl font-mono font-bold text-clinical-teal">0</span>
+                            <span class="text-xs text-clinical-muted font-mono">%</span>
+                        </div>
+                        <div class="w-full bg-clinical-border h-1.5 rounded-full mt-2 overflow-hidden">
+                            <div id="vmvc-bar" class="bg-clinical-teal h-full transition-all duration-100" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Metric 2: Sequence Timing -->
+                    <div class="bg-clinical-bg/80 p-2.5 rounded-lg border border-clinical-border">
+                        <span class="text-[10px] text-clinical-muted block font-mono">SEQUENCE DURATION</span>
+                        <div class="flex items-baseline space-x-1 mt-1">
+                            <span id="timer-value" class="text-xl font-mono font-bold text-white">0.0</span>
+                            <span class="text-xs text-clinical-muted font-mono">s / 3.0s</span>
+                        </div>
+                        <span id="timer-status" class="text-[10px] text-clinical-teal block mt-1 font-mono">Ready</span>
+                    </div>
+                </div>
+
+                <!-- Zone Activation Status Indicators -->
+                <div class="bg-clinical-bg/80 p-3 rounded-lg border border-clinical-border space-y-2">
+                    <span class="text-[10px] text-clinical-muted font-mono block uppercase">Zone Activation Order</span>
+                    
+                    <div class="space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between p-1.5 rounded bg-clinical-card border border-clinical-border/50">
+                            <div class="flex items-center space-x-2">
+                                <span id="z1-status-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                                <span class="font-medium text-slate-300">1. Posterior Sphincter</span>
+                            </div>
+                            <span id="z1-pct" class="font-mono text-xs text-clinical-muted">0%</span>
+                        </div>
+
+                        <div class="flex items-center justify-between p-1.5 rounded bg-clinical-card border border-clinical-border/50">
+                            <div class="flex items-center space-x-2">
+                                <span id="z2-status-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                                <span class="font-medium text-slate-300">2. Mid Pelvic Plate</span>
+                            </div>
+                            <span id="z2-pct" class="font-mono text-xs text-clinical-muted">0%</span>
+                        </div>
+
+                        <div class="flex items-center justify-between p-1.5 rounded bg-clinical-card border border-clinical-border/50">
+                            <div class="flex items-center space-x-2">
+                                <span id="z3-status-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                                <span class="font-medium text-slate-300">3. Anterior Urethral Lock</span>
+                            </div>
+                            <span id="z3-pct" class="font-mono text-xs text-clinical-muted">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Isolation Safety & Compensation Monitors -->
+            <div class="space-y-2">
+                <div class="border-b border-clinical-border pb-1">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center justify-between">
+                        <span>Cheat Isolation Guard</span>
+                        <i class="fa-solid fa-shield-halved text-clinical-teal text-xs"></i>
+                    </h2>
+                </div>
+
+                <!-- Abdominal Cheat Warning -->
+                <div id="cheat-ab-card" class="p-2.5 rounded-lg border border-clinical-border bg-clinical-bg/80 flex items-center justify-between transition-colors">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-exclamation text-slate-500 text-sm" id="cheat-ab-icon"></i>
+                        <div>
+                            <span class="text-xs font-semibold text-slate-200 block">Abdominal Muscle Quiet</span>
+                            <span class="text-[10px] text-clinical-muted">Rectus abdominis relaxation</span>
+                        </div>
+                    </div>
+                    <span id="cheat-ab-status" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">ISOLATED</span>
+                </div>
+
+                <!-- Gluteal Cheat Warning -->
+                <div id="cheat-glute-card" class="p-2.5 rounded-lg border border-clinical-border bg-clinical-bg/80 flex items-center justify-between transition-colors">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-exclamation text-slate-500 text-sm" id="cheat-glute-icon"></i>
+                        <div>
+                            <span class="text-xs font-semibold text-slate-200 block">Gluteal Muscle Quiet</span>
+                            <span class="text-[10px] text-clinical-muted">Gluteus maximus compensation</span>
+                        </div>
+                    </div>
+                    <span id="cheat-glute-status" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">ISOLATED</span>
+                </div>
+            </div>
+
+            <!-- Toast / Message Box (Replaces alerts) -->
+            <div id="toast-msg" class="hidden p-2.5 rounded-lg bg-clinical-teal/10 border border-clinical-teal text-clinical-teal text-xs text-center font-mono">
+                Zipper Sequence Completed Successfully.
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- Application Logic Script -->
+    <script>
+        // --- Global Application State ---
+        const state = {
+            progress: 0, // 0 to 100
+            isAutoRunning: false,
+            autoRunSpeed: 0.8, // percent increment per tick
+            isHolding: false,
+            z1Val: 0, // Posterior (0-100)
+            z2Val: 0, // Mid (0-100)
+            z3Val: 0, // Anterior (0-100)
+            vmvcRatio: 0,
+            durationSeconds: 0,
+            startTime: null,
+            abdominalCompensation: false,
+            gluteCompensation: false,
+            cameraPreset: 'pelvis',
+            semgHistory: {
+                z1: new Array(150).fill(0),
+                z2: new Array(150).fill(0),
+                z3: new Array(150).fill(0)
+            }
+        };
+
+        // Three.js Global Variables
+        let scene, camera, renderer;
+        let mannequinGroup, pelvisGroup;
+        let zone1Mesh, zone2Mesh, zone3Mesh;
+        let zipperLine, zipperParticles;
+        let particlePositions;
+        let targetCameraPos = new THREE.Vector3(0, 2, 8);
+        let targetLookAt = new THREE.Vector3(0, 0, 0);
+
+        // Canvas sEMG Context
+        let semgCanvas, semgCtx;
+
+        // --- Initialization ---
+        window.addEventListener('load', () => {
+            initThreeJS();
+            initSEMGCanvas();
+            setupEventListeners();
+            animate();
+        });
+
+        // --- Three.js Setup ---
+        function initThreeJS() {
+            const container = document.getElementById('three-canvas');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0B1017);
+            scene.fog = new THREE.FogExp2(0x0B1017, 0.03);
+
+            // Camera Setup
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(0, 2, 8);
+
+            // Renderer Setup
+            renderer = new THREE.WebGLRenderer({ canvas: container, antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x00F2C3, 1.2);
+            dirLight.position.set(5, 12, 8);
+            scene.add(dirLight);
+
+            const pointLight = new THREE.PointLight(0x00D8F6, 1.5, 10);
+            pointLight.position.set(0, -0.5, 0);
+            scene.add(pointLight);
+
+            // Grid / Ground Plane
+            const gridHelper = new THREE.GridHelper(20, 20, 0x1E2D3D, 0x131C27);
+            gridHelper.position.y = -3.5;
+            scene.add(gridHelper);
+
+            // Construct Seated Humanoid & Pelvic Zipper Setup
+            buildSceneObjects();
+
+            // Set Initial Camera Focus
+            setCameraPreset('pelvis');
+
+            // Window Resize Listener
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // --- Build 3D Models (Humanoid Mannequin & Chair & Zipper Zones) ---
+        function buildSceneObjects() {
+            mannequinGroup = new THREE.Group();
+
+            // Materials
+            const mannequinMat = new THREE.MeshStandardMaterial({
+                color: 0x2A3B50,
+                roughness: 0.5,
+                metalness: 0.2,
+                transparent: true,
+                opacity: 0.85
+            });
+
+            const chairMat = new THREE.MeshStandardMaterial({
+                color: 0x131C27,
+                roughness: 0.8,
+                metalness: 0.1
+            });
+
+            // 1. Chair Geometry
+            const chairGroup = new THREE.Group();
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 2.4), chairMat);
+            seat.position.set(0, -0.1, 0);
+            chairGroup.add(seat);
+
+            const backrest = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.8, 0.2), chairMat);
+            backrest.position.set(0, 1.3, -1.1);
+            chairGroup.add(backrest);
+
+            // Chair Legs
+            const legGeo = new THREE.CylinderGeometry(0.08, 0.08, 3.2);
+            const legPositions = [
+                [-1, -1.7, 1], [1, -1.7, 1],
+                [-1, -1.7, -1], [1, -1.7, -1]
+            ];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(legGeo, chairMat);
+                leg.position.set(...pos);
+                chairGroup.add(leg);
+            });
+            scene.add(chairGroup);
+
+            // 2. Seated Humanoid Body (Torso, Pelvis, Thighs, Spine)
+            // Pelvis Base
+            const pelvisGeo = new THREE.CylinderGeometry(0.8, 0.65, 0.7, 16);
+            const pelvisMesh = new THREE.Mesh(pelvisGeo, mannequinMat);
+            pelvisMesh.position.set(0, 0.35, 0);
+            mannequinGroup.add(pelvisMesh);
+
+            // Torso / Abdomen
+            const torsoGeo = new THREE.CylinderGeometry(0.9, 0.75, 1.8, 16);
+            const torsoMesh = new THREE.Mesh(torsoGeo, mannequinMat);
+            torsoMesh.position.set(0, 1.6, -0.1);
+            mannequinGroup.add(torsoMesh);
+
+            // Chest & Head
+            const chestGeo = new THREE.SphereGeometry(1.0, 16, 16);
+            chestGeo.scale(1, 1.1, 0.8);
+            const chestMesh = new THREE.Mesh(chestGeo, mannequinMat);
+            chestMesh.position.set(0, 2.7, -0.1);
+            mannequinGroup.add(chestMesh);
+
+            const headGeo = new THREE.SphereGeometry(0.55, 16, 16);
+            const headMesh = new THREE.Mesh(headGeo, mannequinMat);
+            headMesh.position.set(0, 4.0, -0.1);
+            mannequinGroup.add(headMesh);
+
+            // Upper Thighs (Seated Horizontal Position)
+            const thighGeo = new THREE.CylinderGeometry(0.4, 0.3, 1.8, 12);
+            
+            const leftThigh = new THREE.Mesh(thighGeo, mannequinMat);
+            leftThigh.rotation.x = Math.PI / 2;
+            leftThigh.position.set(-0.6, 0.3, 0.9);
+            mannequinGroup.add(leftThigh);
+
+            const rightThigh = new THREE.Mesh(thighGeo, mannequinMat);
+            rightThigh.rotation.x = Math.PI / 2;
+            rightThigh.position.set(0.6, 0.3, 0.9);
+            mannequinGroup.add(rightThigh);
+
+            // Calves
+            const calfGeo = new THREE.CylinderGeometry(0.28, 0.2, 1.8, 12);
+            const leftCalf = new THREE.Mesh(calfGeo, mannequinMat);
+            leftCalf.position.set(-0.6, -0.8, 1.8);
+            mannequinGroup.add(leftCalf);
+
+            const rightCalf = new THREE.Mesh(calfGeo, mannequinMat);
+            rightCalf.position.set(0.6, -0.8, 1.8);
+            mannequinGroup.add(rightCalf);
+
+            scene.add(mannequinGroup);
+
+            // 3. ANATOMICAL ZIPPER ZONES (3 Distinct Glowing Base Spheres/Disks)
+            pelvisGroup = new THREE.Group();
+            pelvisGroup.position.set(0, 0.1, 0);
+
+            // Zone 1: Posterior / Sphincter (Back)
+            const z1Geo = new THREE.SphereGeometry(0.22, 16, 16);
+            const z1Mat = new THREE.MeshStandardMaterial({
+                color: 0x8A2BE2,
+                emissive: 0x8A2BE2,
+                emissiveIntensity: 0.2,
+                roughness: 0.3
+            });
+            zone1Mesh = new THREE.Mesh(z1Geo, z1Mat);
+            zone1Mesh.position.set(0, 0, -0.45); // Posterior
+            pelvisGroup.add(zone1Mesh);
+
+            // Zone 2: Mid Pelvic Floor Plate (Middle)
+            const z2Geo = new THREE.SphereGeometry(0.25, 16, 16);
+            const z2Mat = new THREE.MeshStandardMaterial({
+                color: 0x00F2C3,
+                emissive: 0x00F2C3,
+                emissiveIntensity: 0.2,
+                roughness: 0.3
+            });
+            zone2Mesh = new THREE.Mesh(z2Geo, z2Mat);
+            zone2Mesh.position.set(0, 0, 0); // Mid
+            pelvisGroup.add(zone2Mesh);
+
+            // Zone 3: Anterior / Urethral Lock (Front)
+            const z3Geo = new THREE.SphereGeometry(0.22, 16, 16);
+            const z3Mat = new THREE.MeshStandardMaterial({
+                color: 0x00D8F6,
+                emissive: 0x00D8F6,
+                emissiveIntensity: 0.2,
+                roughness: 0.3
+            });
+            zone3Mesh = new THREE.Mesh(z3Geo, z3Mat);
+            zone3Mesh.position.set(0, 0, 0.45); // Anterior
+            pelvisGroup.add(zone3Mesh);
+
+            // 4. Zipper Curve Path & Energy Particle Stream
+            const zipperCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, -0.45),
+                new THREE.Vector3(0, 0.1, -0.2),
+                new THREE.Vector3(0, 0.15, 0),
+                new THREE.Vector3(0, 0.1, 0.2),
+                new THREE.Vector3(0, 0, 0.45)
+            ]);
+
+            const tubeGeo = new THREE.TubeGeometry(zipperCurve, 32, 0.04, 8, false);
+            const tubeMat = new THREE.MeshBasicMaterial({
+                color: 0x00F2C3,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+            zipperLine = new THREE.Mesh(tubeGeo, tubeMat);
+            pelvisGroup.add(zipperLine);
+
+            // Upward Flowing Particle Energy Sparkles
+            const particleCount = 60;
+            const particleGeo = new THREE.BufferGeometry();
+            particlePositions = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount; i++) {
+                const pt = zipperCurve.getPoint(i / particleCount);
+                particlePositions[i * 3] = pt.x + (Math.random() - 0.5) * 0.05;
+                particlePositions[i * 3 + 1] = pt.y + (Math.random() - 0.5) * 0.05;
+                particlePositions[i * 3 + 2] = pt.z + (Math.random() - 0.5) * 0.05;
+            }
+
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+            const particleMat = new THREE.PointsMaterial({
+                color: 0x00F2C3,
+                size: 0.08,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            zipperParticles = new THREE.Points(particleGeo, particleMat);
+            pelvisGroup.add(zipperParticles);
+
+            scene.add(pelvisGroup);
+        }
+
+        // --- Camera Presets Navigation ---
+        function setCameraPreset(preset) {
+            state.cameraPreset = preset;
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                btn.classList.remove('bg-clinical-teal/20', 'border', 'border-clinical-teal', 'text-clinical-teal');
+                btn.classList.add('bg-clinical-border', 'text-slate-300');
+            });
+
+            // Highlight button
+            event?.target?.classList?.add('bg-clinical-teal/20', 'border', 'border-clinical-teal', 'text-clinical-teal');
+
+            switch (preset) {
+                case 'isometric':
+                    targetCameraPos.set(4, 3, 5);
+                    targetLookAt.set(0, 0.5, 0);
+                    break;
+                case 'front':
+                    targetCameraPos.set(0, 1.2, 5.5);
+                    targetLookAt.set(0, 0.5, 0);
+                    break;
+                case 'side':
+                    targetCameraPos.set(5.5, 1.2, 0);
+                    targetLookAt.set(0, 0.5, 0);
+                    break;
+                case 'pelvis':
+                    targetCameraPos.set(2.2, 1.8, 2.5);
+                    targetLookAt.set(0, 0.2, 0);
+                    break;
+                case 'top':
+                    targetCameraPos.set(0, 6, 0.1);
+                    targetLookAt.set(0, 0, 0);
+                    break;
+            }
+        }
+
+        // --- sEMG Live Signal Canvas Rendering ---
+        function initSEMGCanvas() {
+            semgCanvas = document.getElementById('semg-canvas');
+            semgCtx = semgCanvas.getContext('2d');
+            resizeSEMGCanvas();
+            window.addEventListener('resize', resizeSEMGCanvas);
+        }
+
+        function resizeSEMGCanvas() {
+            if (!semgCanvas) return;
+            semgCanvas.width = semgCanvas.parentElement.clientWidth;
+            semgCanvas.height = semgCanvas.parentElement.clientHeight;
+        }
+
+        function updateSEMGData() {
+            // Push new points into history based on zone activations + signal noise
+            const noise = () => (Math.random() - 0.5) * 3;
+
+            state.semgHistory.z1.shift();
+            state.semgHistory.z1.push(state.z1Val * 0.8 + (state.z1Val > 5 ? noise() : 0));
+
+            state.semgHistory.z2.shift();
+            state.semgHistory.z2.push(state.z2Val * 0.8 + (state.z2Val > 5 ? noise() : 0));
+
+            state.semgHistory.z3.shift();
+            state.semgHistory.z3.push(state.z3Val * 0.8 + (state.z3Val > 5 ? noise() : 0));
+        }
+
+        function drawSEMGGraph() {
+            if (!semgCtx) return;
+            const w = semgCanvas.width;
+            const h = semgCanvas.height;
+
+            semgCtx.clearRect(0, 0, w, h);
+
+            // Grid lines
+            semgCtx.strokeStyle = 'rgba(30, 45, 61, 0.5)';
+            semgCtx.lineWidth = 1;
+            for (let y = 0; y < h; y += 20) {
+                semgCtx.beginPath();
+                semgCtx.moveTo(0, y);
+                semgCtx.lineTo(w, y);
+                semgCtx.stroke();
+            }
+
+            // Draw Channels
+            drawChannel(state.semgHistory.z1, '#8A2BE2', 1); // Posterior
+            drawChannel(state.semgHistory.z2, '#00F2C3', 2); // Mid
+            drawChannel(state.semgHistory.z3, '#00D8F6', 3); // Anterior
+        }
+
+        function drawChannel(dataArray, color, channelOffset) {
+            const w = semgCanvas.width;
+            const h = semgCanvas.height;
+            const step = w / (dataArray.length - 1);
+
+            semgCtx.strokeStyle = color;
+            semgCtx.lineWidth = 1.8;
+            semgCtx.beginPath();
+
+            for (let i = 0; i < dataArray.length; i++) {
+                const x = i * step;
+                // Normalize 0-100% to canvas height
+                const normalizedVal = (dataArray[i] / 100) * (h * 0.7);
+                const y = h - 10 - normalizedVal;
+
+                if (i === 0) semgCtx.moveTo(x, y);
+                else semgCtx.lineTo(x, y);
+            }
+            semgCtx.stroke();
+        }
+
+        // --- Sequential Calculation Logic ---
+        function calculateSequentialEngagement(progress) {
+            // Zipper Wave Logic:
+            // Zone 1 (Posterior): Activates from 0% to 40%
+            // Zone 2 (Mid Plate): Activates from 30% to 75%
+            // Zone 3 (Anterior): Activates from 60% to 100%
+
+            let z1 = 0, z2 = 0, z3 = 0;
+
+            // Zone 1 (Posterior Sphincter)
+            if (progress <= 40) {
+                z1 = (progress / 40) * 100;
+            } else {
+                z1 = 100;
+            }
+
+            // Zone 2 (Mid Pelvic Plate)
+            if (progress > 20 && progress <= 70) {
+                z2 = ((progress - 20) / 50) * 100;
+            } else if (progress > 70) {
+                z2 = 100;
+            }
+
+            // Zone 3 (Anterior Urethral Lock)
+            if (progress > 50) {
+                z3 = ((progress - 50) / 50) * 100;
+            }
+
+            state.z1Val = Math.min(100, Math.max(0, z1));
+            state.z2Val = Math.min(100, Math.max(0, z2));
+            state.z3Val = Math.min(100, Math.max(0, z3));
+
+            // Weighted average V_mvc recruitment ratio
+            state.vmvcRatio = Math.round((state.z1Val * 0.3) + (state.z2Val * 0.4) + (state.z3Val * 0.3));
+
+            // Compensation / Cheat Isolation Check
+            // If user pushes progress too fast (> 90%), trigger glute / abdominal warnings
+            if (progress > 85 && Math.random() < 0.15) {
+                state.abdominalCompensation = true;
+            } else if (progress < 40) {
+                state.abdominalCompensation = false;
+            }
+
+            if (progress > 95) {
+                state.gluteCompensation = true;
+            } else if (progress < 60) {
+                state.gluteCompensation = false;
+            }
+        }
+
+        // --- Control Handlers & Event Listeners ---
+        function setupEventListeners() {
+            // Keyboard Listener for Spacebar Hold
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !e.repeat) {
+                    e.preventDefault();
+                    startTactileHold();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    endTactileHold();
+                }
+            });
+        }
+
+        function onSliderInput(val) {
+            state.progress = parseFloat(val);
+            if (state.isAutoRunning) toggleAutoRun(); // Pause autorun if user manual slides
+            updateUI();
+        }
+
+        function toggleAutoRun() {
+            state.isAutoRunning = !state.isAutoRunning;
+            const btnText = document.getElementById('autorun-text');
+            const btnIcon = document.getElementById('autorun-icon');
+
+            if (state.isAutoRunning) {
+                btnText.textContent = 'Pause Zipper';
+                btnIcon.className = 'fa-solid fa-pause';
+                if (state.progress >= 100) state.progress = 0;
+                state.startTime = performance.now() - (state.durationSeconds * 1000);
+            } else {
+                btnText.textContent = 'Resume Zipper';
+                btnIcon.className = 'fa-solid fa-play';
+            }
+        }
+
+        function resetZipper() {
+            state.progress = 0;
+            state.isAutoRunning = false;
+            state.durationSeconds = 0;
+            state.startTime = null;
+            document.getElementById('autorun-text').textContent = 'Start Auto Zipper';
+            document.getElementById('autorun-icon').className = 'fa-solid fa-play';
+            document.getElementById('zipper-slider').value = 0;
+            hideToast();
+            updateUI();
+        }
+
+        function startTactileHold() {
+            state.isHolding = true;
+        }
+
+        function endTactileHold() {
+            state.isHolding = false;
+        }
+
+        // --- UI Updates & Telemetry Sync ---
+        function updateUI() {
+            // Calculate 3-zone sequential response
+            calculateSequentialEngagement(state.progress);
+
+            // Update Slider and Labels
+            document.getElementById('zipper-slider').value = state.progress;
+            document.getElementById('slider-val-text').textContent = `${Math.round(state.progress)}%`;
+            document.getElementById('vmvc-value').textContent = state.vmvcRatio;
+            document.getElementById('vmvc-bar').style.width = `${state.vmvcRatio}%`;
+
+            // Timer display
+            document.getElementById('timer-value').textContent = state.durationSeconds.toFixed(1);
+
+            // Update Zone Activation Telemetry Metrics
+            updateZonePill('z1-status-dot', 'z1-pct', 'legend-z1-val', state.z1Val, '#8A2BE2');
+            updateZonePill('z2-status-dot', 'z2-pct', 'legend-z2-val', state.z2Val, '#00F2C3');
+            updateZonePill('z3-status-dot', 'z3-pct', 'legend-z3-val', state.z3Val, '#00D8F6');
+
+            // Header Active Zone Pill Text
+            const activePill = document.getElementById('active-zone-pill');
+            const cueText = document.getElementById('clinical-cue-text');
+
+            if (state.progress < 30) {
+                activePill.textContent = '01: Posterior Sphincter';
+                activePill.className = 'font-mono font-semibold text-purple-400';
+                cueText.textContent = '"1. Squeeze rectal sphincter inward (Back)..."';
+            } else if (state.progress >= 30 && state.progress < 70) {
+                activePill.textContent = '02: Mid Pelvic Plate';
+                activePill.className = 'font-mono font-semibold text-clinical-teal';
+                cueText.textContent = '"2. Lift upward along the perineal body (Middle)..."';
+            } else {
+                activePill.textContent = '03: Anterior Urethral Lock';
+                activePill.className = 'font-mono font-semibold text-cyan-400';
+                cueText.textContent = '"3. Zip up to anterior pubic urethral lock (Front)..."';
+            }
+
+            // Update Isolation Safety Cards
+            updateCompensationCard('cheat-ab-card', 'cheat-ab-icon', 'cheat-ab-status', state.abdominalCompensation, 'Abdominal Strain Detected!');
+            updateCompensationCard('cheat-glute-card', 'cheat-glute-icon', 'cheat-glute-status', state.gluteCompensation, 'Gluteal Clenching Detected!');
+
+            // 3D Visual Mesh Feedback Updating
+            update3DVisuals();
+        }
+
+        function updateZonePill(dotId, pctId, legendId, value, activeColor) {
+            const dot = document.getElementById(dotId);
+            const pct = document.getElementById(pctId);
+            const legend = document.getElementById(legendId);
+
+            pct.textContent = `${Math.round(value)}%`;
+            legend.textContent = `${Math.round(value)}%`;
+
+            if (value > 10) {
+                dot.style.backgroundColor = activeColor;
+                pct.classList.add('text-white', 'font-bold');
+            } else {
+                dot.style.backgroundColor = '#475569';
+                pct.classList.remove('text-white', 'font-bold');
+            }
+        }
+
+        function updateCompensationCard(cardId, iconId, statusId, isViolated, warningMessage) {
+            const card = document.getElementById(cardId);
+            const icon = document.getElementById(iconId);
+            const status = document.getElementById(statusId);
+
+            if (isViolated) {
+                card.className = 'p-2.5 rounded-lg border border-clinical-danger/60 bg-clinical-danger/10 flex items-center justify-between transition-colors';
+                icon.className = 'fa-solid fa-triangle-exclamation text-clinical-danger text-sm';
+                status.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-clinical-danger/20 text-clinical-danger font-bold';
+                status.textContent = 'WARNING: CHEAT';
+            } else {
+                card.className = 'p-2.5 rounded-lg border border-clinical-border bg-clinical-bg/80 flex items-center justify-between transition-colors';
+                icon.className = 'fa-solid fa-circle-check text-clinical-teal text-sm';
+                status.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-clinical-teal';
+                status.textContent = 'ISOLATED';
+            }
+        }
+
+        // --- Update 3D Geometry Scale & Emissive Intensities ---
+        function update3DVisuals() {
+            if (!zone1Mesh || !zone2Mesh || !zone3Mesh) return;
+
+            // Scale and Emissive Intensity tied to zone activations
+            const scale1 = 1 + (state.z1Val / 100) * 0.4;
+            zone1Mesh.scale.set(scale1, scale1, scale1);
+            zone1Mesh.material.emissiveIntensity = 0.2 + (state.z1Val / 100) * 1.5;
+
+            const scale2 = 1 + (state.z2Val / 100) * 0.5;
+            zone2Mesh.scale.set(scale2, scale2, scale2);
+            zone2Mesh.material.emissiveIntensity = 0.2 + (state.z2Val / 100) * 1.8;
+
+            const scale3 = 1 + (state.z3Val / 100) * 0.4;
+            zone3Mesh.scale.set(scale3, scale3, scale3);
+            zone3Mesh.material.emissiveIntensity = 0.2 + (state.z3Val / 100) * 1.5;
+
+            // Zipper line brightness
+            zipperLine.material.opacity = 0.2 + (state.progress / 100) * 0.8;
+        }
+
+        // --- Main Animation Loop ---
+        function animate(time) {
+            requestAnimationFrame(animate);
+
+            // Handle Camera Smooth Lerping
+            camera.position.lerp(targetCameraPos, 0.05);
+            camera.lookAt(targetLookAt);
+
+            // Handle Auto-Run Zipper Sequence Animation
+            if (state.isAutoRunning) {
+                if (!state.startTime) state.startTime = performance.now();
+                state.durationSeconds = (performance.now() - state.startTime) / 1000;
+
+                state.progress += state.autoRunSpeed;
+                if (state.progress >= 100) {
+                    state.progress = 100;
+                    state.isAutoRunning = false;
+                    document.getElementById('autorun-text').textContent = 'Start Auto Zipper';
+                    document.getElementById('autorun-icon').className = 'fa-solid fa-play';
+                    showToast('Zipper Wave Sequence Completed! Complete release recommended.');
+                }
+                updateUI();
+            } else if (state.isHolding) {
+                // Tactile Hold Action
+                if (!state.startTime) state.startTime = performance.now();
+                state.durationSeconds = (performance.now() - state.startTime) / 1000;
+
+                state.progress = Math.min(100, state.progress + 1.2);
+                updateUI();
+            }
+
+            // Animate Upward Particle Flow
+            if (zipperParticles && particlePositions) {
+                const positions = zipperParticles.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i += 3) {
+                    // Move particle along Z axis (Posterior to Anterior)
+                    positions[i + 2] += 0.008;
+                    if (positions[i + 2] > 0.45) {
+                        positions[i + 2] = -0.45; // loop back to posterior base
+                    }
+                }
+                zipperParticles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Update sEMG Live Signal Data
+            updateSEMGData();
+            drawSEMGGraph();
+
+            renderer.render(scene, camera);
+        }
+
+        // --- Window Resize Handler ---
+        function onWindowResize() {
+            const container = document.getElementById('three-canvas');
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            resizeSEMGCanvas();
+        }
+
+        // --- Toast Alert Helper ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        function hideToast() {
+            document.getElementById('toast-msg').classList.add('hidden');
+        }
+
+        // --- JSON Telemetry Export ---
+        function exportClinicalData() {
+            const exportPayload = {
+                action: "Action 5: The Zipper Squeeze (Sequential Engagement)",
+                timestamp: new Date().toISOString(),
+                protocol: {
+                    targetDurationSeconds: 3.0,
+                    executionTimeSeconds: parseFloat(state.durationSeconds.toFixed(2)),
+                    completionPercentage: Math.round(state.progress)
+                },
+                recruitmentMetrics: {
+                    peakVmvcRatio: state.vmvcRatio,
+                    posteriorSphincterActivation: Math.round(state.z1Val),
+                    midPelvicPlateActivation: Math.round(state.z2Val),
+                    anteriorUrethralLockActivation: Math.round(state.z3Val)
+                },
+                isolationSafety: {
+                    abdominalCompensationDetected: state.abdominalCompensation,
+                    glutealCompensationDetected: state.gluteCompensation,
+                    isolationScore: (!state.abdominalCompensation && !state.gluteCompensation) ? "100% (Clean)" : "Sub-optimal (Cheat detected)"
+                },
+                sEMGSignalSamples: {
+                    ch1_posterior: state.semgHistory.z1.slice(-20),
+                    ch2_mid: state.semgHistory.z2.slice(-20),
+                    ch3_anterior: state.semgHistory.z3.slice(-20)
+                }
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Zipper_Squeeze_Telemetry_${Date.now()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+
+            showToast("Clinical telemetry exported as JSON file.");
+        }
+    </script>
+</body>
+</html>

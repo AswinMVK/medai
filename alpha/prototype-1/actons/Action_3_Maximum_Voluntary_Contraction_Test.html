@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action 3: Maximum Voluntary Contraction Test (V_mvc)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Three.js and OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#111827',
+                            900: '#0F172A',
+                            950: '#020617',
+                        },
+                        cyan: {
+                            400: '#22d3ee',
+                            500: '#0ea5e9',
+                        },
+                        emerald: {
+                            400: '#34d399',
+                            500: '#10b981',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #020617;
+            color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .glass-panel-interactive {
+            transition: all 0.2s ease-in-out;
+        }
+        .glass-panel-interactive:hover {
+            border-color: rgba(14, 165, 233, 0.3);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E293B;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        /* Glowing effects */
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.35);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+        }
+        /* User selection prevention for hold button */
+        .no-select {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 md:p-6 text-slate-100">
+
+    <!-- Top Navigation / Header -->
+    <header class="w-full max-w-7xl mx-auto glass-panel rounded-2xl p-4 mb-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-emerald-400 flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg shadow-cyan-500/20">
+                <i class="fa-solid font-mono">V3</i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">ACTION 3</span>
+                    <h1 class="text-lg font-bold tracking-tight text-white">Maximum Voluntary Contraction ($V_{mvc}$)</h1>
+                </div>
+                <p class="text-xs text-slate-400">Neuromuscular Diagnostics & Pelvic Floor Muscle Assessment</p>
+            </div>
+        </div>
+
+        <!-- Telemetry Highlights -->
+        <div class="flex items-center gap-2 md:gap-6 text-xs overflow-x-auto w-full md:w-auto justify-between md:justify-end">
+            <div class="bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-heart-pulse text-cyan-400"></i>
+                <div>
+                    <div class="text-slate-400 text-[10px] uppercase font-mono">Resting Baseline</div>
+                    <div class="font-mono font-bold text-slate-200" id="top-v-rest">12.4 µV</div>
+                </div>
+            </div>
+            <div class="bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-bolt text-emerald-400"></i>
+                <div>
+                    <div class="text-slate-400 text-[10px] uppercase font-mono">Peak V_mvc</div>
+                    <div class="font-mono font-bold text-emerald-400" id="top-v-mvc">-- µV</div>
+                </div>
+            </div>
+            <div class="bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-bullseye text-amber-400"></i>
+                <div>
+                    <div class="text-slate-400 text-[10px] uppercase font-mono">70% Target Zone</div>
+                    <div class="font-mono font-bold text-amber-400" id="top-target">-- µV</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Grid Content -->
+    <main class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 flex-grow">
+
+        <!-- Left / Center Viewport Column (3D Scene + Controls) -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+            
+            <!-- 3D Canvas Container -->
+            <div class="relative w-full h-[450px] md:h-[520px] glass-panel rounded-2xl overflow-hidden group">
+                <div id="threejs-canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+                <!-- Camera Preset Overlay Toolbar -->
+                <div class="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800/80 backdrop-blur-md">
+                    <button id="btn-cam-iso" onclick="setCameraView('iso')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30 transition-all">
+                        <i class="fa-solid fa-cube mr-1"></i> ISO
+                    </button>
+                    <button id="btn-cam-front" onclick="setCameraView('front')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-user mr-1"></i> Front
+                    </button>
+                    <button id="btn-cam-side" onclick="setCameraView('side')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-child mr-1"></i> Side
+                    </button>
+                    <button id="btn-cam-pelvis" onclick="setCameraView('pelvis')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-crosshairs text-emerald-400 mr-1"></i> Pelvis Focus
+                    </button>
+                    <button id="btn-cam-top" onclick="setCameraView('top')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-arrow-down mr-1"></i> Top
+                    </button>
+                </div>
+
+                <!-- 3D Overlay Guidance & Posture Indicator -->
+                <div class="absolute bottom-4 left-4 z-10 pointer-events-none">
+                    <div class="bg-slate-950/80 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 text-xs flex items-center gap-3">
+                        <span class="flex h-2.5 w-2.5 relative">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        <div>
+                            <p class="font-semibold text-slate-200">Ergonomic Posture Active</p>
+                            <p class="text-[10px] text-slate-400">Spine upright • Feet flat on floor • Arms on lap</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Muscle Activation Meter Overlay -->
+                <div class="absolute top-4 right-4 z-10 w-28 bg-slate-950/80 p-3 rounded-xl border border-slate-800 backdrop-blur-md flex flex-col items-center">
+                    <span class="text-[10px] font-mono uppercase text-slate-400 mb-1">Spinal Lift</span>
+                    <div class="w-full bg-slate-800 h-32 rounded-lg p-1 relative flex flex-col justify-end overflow-hidden">
+                        <div id="elevator-bar" class="w-full bg-gradient-to-t from-cyan-500 via-emerald-400 to-amber-300 rounded transition-all duration-75" style="height: 0%;"></div>
+                        <div class="absolute inset-0 flex flex-col justify-between p-1 pointer-events-none opacity-30 text-[8px] font-mono text-white">
+                            <span>L1</span>
+                            <span>L3</span>
+                            <span>L5</span>
+                            <span>S1</span>
+                        </div>
+                    </div>
+                    <span id="elevator-percent" class="text-xs font-mono font-bold mt-1 text-cyan-400">0%</span>
+                </div>
+            </div>
+
+            <!-- Real-time sEMG Waveform Monitor Canvas -->
+            <div class="glass-panel rounded-2xl p-4 flex flex-col gap-2">
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-wave-square text-cyan-400"></i>
+                        <span class="font-bold text-slate-200 uppercase font-mono tracking-wider">Live sEMG Signal Output</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">100 Hz</span>
+                    </div>
+                    <div class="flex gap-4 font-mono text-[11px]">
+                        <span class="text-slate-400">Live Force: <strong id="live-force-val" class="text-white">0%</strong></span>
+                        <span class="text-cyan-400">sEMG: <strong id="live-semg-val" class="text-cyan-300">12.4 µV</strong></span>
+                    </div>
+                </div>
+
+                <!-- Waveform Canvas -->
+                <div class="relative w-full h-28 bg-slate-950 rounded-xl overflow-hidden border border-slate-800/80">
+                    <canvas id="semg-canvas" class="w-full h-full block"></canvas>
+                    <!-- Target Threshold Line Overlay (70% indicator) -->
+                    <div id="target-line" class="absolute left-0 right-0 border-b border-dashed border-amber-400/60 pointer-events-none hidden" style="bottom: 70%;">
+                        <span class="absolute right-2 -bottom-4 text-[9px] font-mono text-amber-400 bg-slate-900/90 px-1 rounded">70% Target</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Control & Assessment Telemetry Panel -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+
+            <!-- Interactive Squeeze Test Control Box -->
+            <div class="glass-panel rounded-2xl p-5 border-cyan-500/30 flex flex-col gap-4 relative overflow-hidden">
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-dumbbell text-emerald-400"></i>
+                        Contraction Trigger
+                    </h2>
+                    <span id="test-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">READY</span>
+                </div>
+
+                <!-- 3-Second Sustained Timer Visualizer -->
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-400">Sustained Max Hold (3s)</span>
+                        <span id="hold-timer-text" class="font-mono font-bold text-emerald-400">0.0s / 3.0s</span>
+                    </div>
+                    <div class="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                        <div id="hold-timer-bar" class="bg-gradient-to-r from-cyan-500 to-emerald-400 h-full rounded-full transition-all duration-75" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Hold to Squeeze Button -->
+                <button id="btn-squeeze" class="no-select w-full py-5 rounded-xl bg-gradient-to-r from-cyan-600 via-emerald-600 to-cyan-600 text-white font-bold text-base shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 border border-cyan-400/30 cursor-pointer">
+                    <span class="flex items-center gap-2 text-lg">
+                        <i class="fa-solid fa-hand-back-fist"></i> HOLD TO SQUEEZE
+                    </span>
+                    <span class="text-[10px] font-normal text-cyan-100/80">Press & Hold Left Mouse or Spacebar</span>
+                </button>
+
+                <!-- Simulated Force Slider -->
+                <div class="flex flex-col gap-2 pt-2 border-t border-slate-800">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-400">Target Effort / Force Limit</span>
+                        <span id="slider-force-val" class="font-mono font-bold text-cyan-400">100%</span>
+                    </div>
+                    <input type="range" id="force-slider" min="10" max="100" value="100" class="w-full accent-cyan-400 cursor-pointer bg-slate-800 rounded-lg h-2">
+                </div>
+            </div>
+
+            <!-- Diagnostics Metrics Card -->
+            <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-cyan-400"></i>
+                    Test Telemetry & Analysis
+                </h3>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">Resting ($V_{rest}$)</div>
+                        <div class="text-base font-mono font-bold text-slate-200 mt-1">12.4 <span class="text-xs font-normal text-slate-400">µV</span></div>
+                    </div>
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">Max Peak ($V_{mvc}$)</div>
+                        <div id="card-v-mvc" class="text-base font-mono font-bold text-emerald-400 mt-1">-- <span class="text-xs font-normal text-slate-400">µV</span></div>
+                    </div>
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">70% Target Zone</div>
+                        <div id="card-target-70" class="text-base font-mono font-bold text-amber-400 mt-1">-- <span class="text-xs font-normal text-slate-400">µV</span></div>
+                    </div>
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">Quality Score</div>
+                        <div id="card-quality-score" class="text-base font-mono font-bold text-cyan-400 mt-1">-- <span class="text-xs font-normal text-slate-400">/ 100</span></div>
+                    </div>
+                </div>
+
+                <!-- Test Guidance Protocol -->
+                <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/60 text-xs flex flex-col gap-2">
+                    <div class="font-semibold text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-cyan-400"></i> Protocol Guidance
+                    </div>
+                    <ol class="list-decimal list-inside text-slate-400 space-y-1 text-[11px] leading-relaxed">
+                        <li>Sit in upright ergonomic chair posture with feet flat.</li>
+                        <li>Press and hold <strong class="text-slate-200">HOLD TO SQUEEZE</strong> for maximum inward-upward contraction.</li>
+                        <li>Sustain maximum effort continuously for 3.0 seconds to lock in $V_{mvc}$.</li>
+                    </ol>
+                </div>
+
+                <!-- Reset Test Button -->
+                <button onclick="resetMvcTest()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> Reset Calibration & Re-test
+                </button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-7xl mx-auto mt-4 text-center text-slate-500 text-xs py-2 flex flex-col sm:flex-row justify-between items-center gap-2 border-t border-slate-900">
+        <div>Medical Diagnostic Engine • Action 3 Maximum Voluntary Contraction Protocol</div>
+        <div class="font-mono text-[10px] text-slate-600">v3.4.2-3D-ANATOMY</div>
+    </footer>
+
+    <!-- Three.js Visualizer & System Logic Script -->
+    <script>
+        // --- Globals & State ---
+        let scene, camera, renderer, controls;
+        let humanGroup, pelvicGlowMesh, spineBeamMesh, torsoMesh;
+        let leftShoulder, rightShoulder;
+
+        // Interactive Contraction Logic
+        let isSqueezing = false;
+        let currentForce = 0; // 0 to 1
+        let targetForce = 0;
+        let forceSliderVal = 1.0;
+        let holdDuration = 0; // in seconds
+        const REQUIRED_HOLD_TIME = 3.0; // 3 seconds requirement
+
+        // Telemetry Data
+        const V_REST = 12.4; // uV resting baseline
+        let peakVmvc = 0;
+        let target70Percent = 0;
+        let testCompleted = false;
+
+        // Waveform Canvas Setup
+        const canvas = document.getElementById('semg-canvas');
+        const ctx = canvas.getContext('2d');
+        let semgHistory = new Array(200).fill(V_REST);
+
+        // --- Initialize 3D Scene ---
+        function init3D() {
+            const container = document.getElementById('threejs-canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x020617);
+            scene.fog = new THREE.FogExp2(0x020617, 0.035);
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            camera.position.set(3.2, 1.8, 3.8);
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 + 0.1; // Restrict camera below floor
+            controls.target.set(0, 0.8, 0);
+            controls.update();
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x38bdf8, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(5, 8, 5);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            const pelvicSpotLight = new THREE.SpotLight(0x10b981, 2, 10, Math.PI / 4, 0.5);
+            pelvicSpotLight.position.set(0, 3, 2);
+            scene.add(pelvicSpotLight);
+
+            // Floor Grid
+            const gridHelper = new THREE.GridHelper(10, 20, 0x0ea5e9, 0x1e293b);
+            gridHelper.position.y = 0;
+            scene.add(gridHelper);
+
+            // Build Procedural Sitting Humanoid and Chair
+            buildChair();
+            buildHumanoid();
+
+            // Handle Resize
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // --- Build Minimalist Chair ---
+        function buildChair() {
+            const chairGroup = new THREE.Group();
+            const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.8 });
+            const chromeMaterial = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.2, metalness: 0.9 });
+
+            // Seat Cushion
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.8), darkMaterial);
+            seat.position.set(0, 0.75, 0);
+            seat.castShadow = true;
+            seat.receiveShadow = true;
+            chairGroup.add(seat);
+
+            // Backrest
+            const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.7, 0.06), darkMaterial);
+            backrest.position.set(0, 1.2, -0.38);
+            backrest.castShadow = true;
+            chairGroup.add(backrest);
+
+            // Backrest frame poles
+            const poleGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.5);
+            const poleL = new THREE.Mesh(poleGeo, chromeMaterial);
+            poleL.position.set(-0.3, 0.9, -0.38);
+            const poleR = poleL.clone();
+            poleR.position.x = 0.3;
+            chairGroup.add(poleL, poleR);
+
+            // Legs
+            const legGeo = new THREE.CylinderGeometry(0.025, 0.02, 0.75);
+            const legPositions = [
+                [-0.35, 0.375, -0.35],
+                [0.35, 0.375, -0.35],
+                [-0.35, 0.375, 0.35],
+                [0.35, 0.375, 0.35]
+            ];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(legGeo, chromeMaterial);
+                leg.position.set(...pos);
+                leg.castShadow = true;
+                chairGroup.add(leg);
+            });
+
+            scene.add(chairGroup);
+        }
+
+        // --- Build Procedural Humanoid Figure Sitting Ergonomically ---
+        function buildHumanoid() {
+            humanGroup = new THREE.Group();
+
+            const skinMaterial = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                roughness: 0.3,
+                metalness: 0.2,
+                wireframe: false,
+                transparent: true,
+                opacity: 0.85
+            });
+
+            const jointMaterial = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                roughness: 0.2,
+                metalness: 0.5
+            });
+
+            // 1. Pelvis / Hips (Sitting on chair)
+            const pelvisGeo = new THREE.CylinderGeometry(0.22, 0.18, 0.25, 16);
+            const pelvis = new THREE.Mesh(pelvisGeo, skinMaterial);
+            pelvis.position.set(0, 0.88, 0);
+            humanGroup.add(pelvis);
+
+            // Dynamic Pelvic Floor Energy Sphere (Glows during squeeze)
+            const glowGeo = new THREE.SphereGeometry(0.22, 32, 32);
+            const glowMat = new THREE.MeshBasicMaterial({
+                color: 0x10b981,
+                transparent: true,
+                opacity: 0.0,
+                wireframe: true
+            });
+            pelvicGlowMesh = new THREE.Mesh(glowGeo, glowMat);
+            pelvicGlowMesh.position.set(0, 0.85, 0);
+            humanGroup.add(pelvicGlowMesh);
+
+            // 2. Torso & Spine Axis
+            const torsoGeo = new THREE.CylinderGeometry(0.28, 0.22, 0.65, 16);
+            torsoMesh = new THREE.Mesh(torsoGeo, skinMaterial);
+            torsoMesh.position.set(0, 1.3, 0);
+            humanGroup.add(torsoMesh);
+
+            // Internal Ascending Elevator Energy Cylinder (Spinal Force Beam)
+            const beamGeo = new THREE.CylinderGeometry(0.06, 0.12, 0.7, 16);
+            const beamMat = new THREE.MeshBasicMaterial({
+                color: 0x34d399,
+                transparent: true,
+                opacity: 0.1
+            });
+            spineBeamMesh = new THREE.Mesh(beamGeo, beamMat);
+            spineBeamMesh.position.set(0, 1.25, 0);
+            humanGroup.add(spineBeamMesh);
+
+            // Neck & Head
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.12), skinMaterial);
+            neck.position.set(0, 1.68, 0);
+            humanGroup.add(neck);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 24), skinMaterial);
+            head.position.set(0, 1.86, 0);
+            humanGroup.add(head);
+
+            // Shoulders & Arms resting naturally on thigh/lap
+            const shoulderGeo = new THREE.SphereGeometry(0.09, 16, 16);
+            leftShoulder = new THREE.Mesh(shoulderGeo, jointMaterial);
+            leftShoulder.position.set(-0.32, 1.55, 0);
+            rightShoulder = new THREE.Mesh(shoulderGeo, jointMaterial);
+            rightShoulder.position.set(0.32, 1.55, 0);
+            humanGroup.add(leftShoulder, rightShoulder);
+
+            // Upper Arms
+            const upperArmGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.38);
+            const leftUpperArm = new THREE.Mesh(upperArmGeo, skinMaterial);
+            leftUpperArm.position.set(-0.32, 1.35, 0.08);
+            leftUpperArm.rotation.x = Math.PI / 8;
+            
+            const rightUpperArm = new THREE.Mesh(upperArmGeo, skinMaterial);
+            rightUpperArm.position.set(0.32, 1.35, 0.08);
+            rightUpperArm.rotation.x = Math.PI / 8;
+            humanGroup.add(leftUpperArm, rightUpperArm);
+
+            // Forearms angled resting on lap
+            const forearmGeo = new THREE.CylinderGeometry(0.05, 0.04, 0.38);
+            const leftForearm = new THREE.Mesh(forearmGeo, skinMaterial);
+            leftForearm.position.set(-0.25, 1.12, 0.26);
+            leftForearm.rotation.x = Math.PI / 2.2;
+            leftForearm.rotation.z = -Math.PI / 12;
+
+            const rightForearm = new THREE.Mesh(forearmGeo, skinMaterial);
+            rightForearm.position.set(0.25, 1.12, 0.26);
+            rightForearm.rotation.x = Math.PI / 2.2;
+            rightForearm.rotation.z = Math.PI / 12;
+            humanGroup.add(leftForearm, rightForearm);
+
+            // Hands on thighs
+            const handGeo = new THREE.BoxGeometry(0.08, 0.03, 0.14);
+            const leftHand = new THREE.Mesh(handGeo, jointMaterial);
+            leftHand.position.set(-0.22, 1.02, 0.42);
+            const rightHand = new THREE.Mesh(handGeo, jointMaterial);
+            rightHand.position.set(0.22, 1.02, 0.42);
+            humanGroup.add(leftHand, rightHand);
+
+            // 3. Legs Ergonomically Bent Sitting (Thighs Horizontal, Lower Legs Vertical)
+            // Thighs
+            const thighGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.55);
+            const leftThigh = new THREE.Mesh(thighGeo, skinMaterial);
+            leftThigh.position.set(-0.18, 0.78, 0.28);
+            leftThigh.rotation.x = Math.PI / 2;
+
+            const rightThigh = new THREE.Mesh(thighGeo, skinMaterial);
+            rightThigh.position.set(0.18, 0.78, 0.28);
+            rightThigh.rotation.x = Math.PI / 2;
+            humanGroup.add(leftThigh, rightThigh);
+
+            // Knees
+            const kneeGeo = new THREE.SphereGeometry(0.09, 16, 16);
+            const leftKnee = new THREE.Mesh(kneeGeo, jointMaterial);
+            leftKnee.position.set(-0.18, 0.78, 0.56);
+            const rightKnee = new THREE.Mesh(kneeGeo, jointMaterial);
+            rightKnee.position.set(0.18, 0.78, 0.56);
+            humanGroup.add(leftKnee, rightKnee);
+
+            // Lower Legs (Calves)
+            const calfGeo = new THREE.CylinderGeometry(0.08, 0.06, 0.72);
+            const leftCalf = new THREE.Mesh(calfGeo, skinMaterial);
+            leftCalf.position.set(-0.18, 0.38, 0.56);
+
+            const rightCalf = new THREE.Mesh(calfGeo, skinMaterial);
+            rightCalf.position.set(0.18, 0.38, 0.56);
+            humanGroup.add(leftCalf, rightCalf);
+
+            // Feet flat on the floor grid
+            const footGeo = new THREE.BoxGeometry(0.11, 0.06, 0.24);
+            const leftFoot = new THREE.Mesh(footGeo, jointMaterial);
+            leftFoot.position.set(-0.18, 0.03, 0.62);
+
+            const rightFoot = new THREE.Mesh(footGeo, jointMaterial);
+            rightFoot.position.set(0.18, 0.03, 0.62);
+            humanGroup.add(leftFoot, rightFoot);
+
+            scene.add(humanGroup);
+        }
+
+        // --- Camera View Presets ---
+        function setCameraView(view) {
+            const duration = 1000;
+            let targetPos = { x: 3.2, y: 1.8, z: 3.8 };
+            let targetLookAt = { x: 0, y: 0.8, z: 0 };
+
+            switch(view) {
+                case 'front':
+                    targetPos = { x: 0, y: 1.1, z: 3.5 };
+                    targetLookAt = { x: 0, y: 1.0, z: 0 };
+                    break;
+                case 'side':
+                    targetPos = { x: 3.5, y: 1.1, z: 0.3 };
+                    targetLookAt = { x: 0, y: 1.0, z: 0 };
+                    break;
+                case 'pelvis':
+                    targetPos = { x: 1.2, y: 1.0, z: 1.5 };
+                    targetLookAt = { x: 0, y: 0.85, z: 0.1 };
+                    break;
+                case 'top':
+                    targetPos = { x: 0.01, y: 4.2, z: 0.2 };
+                    targetLookAt = { x: 0, y: 0.8, z: 0 };
+                    break;
+                case 'iso':
+                default:
+                    targetPos = { x: 3.2, y: 1.8, z: 3.8 };
+                    targetLookAt = { x: 0, y: 0.8, z: 0 };
+                    break;
+            }
+
+            // Smooth Camera Animation
+            const startPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+            const startLook = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+            const startTime = performance.now();
+
+            function animateCamera(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / 600, 1);
+                const ease = 1 - Math.pow(1 - progress, 3); // Ease out cubic
+
+                camera.position.x = startPos.x + (targetPos.x - startPos.x) * ease;
+                camera.position.y = startPos.y + (targetPos.y - startPos.y) * ease;
+                camera.position.z = startPos.z + (targetPos.z - startPos.z) * ease;
+
+                controls.target.x = startLook.x + (targetLookAt.x - startLook.x) * ease;
+                controls.target.y = startLook.y + (targetLookAt.y - startLook.y) * ease;
+                controls.target.z = startLook.z + (targetLookAt.z - startLook.z) * ease;
+
+                controls.update();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateCamera);
+                }
+            }
+            requestAnimationFrame(animateCamera);
+        }
+
+        // --- Responsive Window Resize ---
+        function onWindowResize() {
+            const container = document.getElementById('threejs-canvas-container');
+            if (!container) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        // --- Interactive Contraction Event Handlers ---
+        function setupEventListeners() {
+            const btnSqueeze = document.getElementById('btn-squeeze');
+            const forceSlider = document.getElementById('force-slider');
+
+            // Force slider updates
+            forceSlider.addEventListener('input', (e) => {
+                forceSliderVal = parseFloat(e.target.value) / 100;
+                document.getElementById('slider-force-val').innerText = `${e.target.value}%`;
+            });
+
+            // Mouse / Touch hold events
+            const startHold = (e) => {
+                e.preventDefault();
+                isSqueezing = true;
+            };
+
+            const endHold = (e) => {
+                e.preventDefault();
+                isSqueezing = false;
+            };
+
+            btnSqueeze.addEventListener('mousedown', startHold);
+            btnSqueeze.addEventListener('mouseup', endHold);
+            btnSqueeze.addEventListener('mouseleave', endHold);
+            btnSqueeze.addEventListener('touchstart', startHold);
+            btnSqueeze.addEventListener('touchend', endHold);
+
+            // Spacebar hold
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !e.repeat) {
+                    isSqueezing = true;
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') {
+                    isSqueezing = false;
+                }
+            });
+        }
+
+        // --- Render Waveform Signal ---
+        function drawWaveform(currentMicrovolts) {
+            const width = canvas.width = canvas.clientWidth;
+            const height = canvas.height = canvas.clientHeight;
+
+            // Shift history
+            semgHistory.push(currentMicrovolts);
+            if (semgHistory.length > width) {
+                semgHistory.shift();
+            }
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw Background Grid
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let x = 0; x < width; x += 30) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+            }
+            for (let y = 0; y < height; y += 20) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+
+            // Draw sEMG Line Signal
+            ctx.beginPath();
+            ctx.strokeStyle = isSqueezing ? '#10b981' : '#0ea5e9';
+            ctx.lineWidth = 2;
+            
+            const maxUvVal = 120; // 0 - 120 uV scale
+            for (let i = 0; i < semgHistory.length; i++) {
+                const x = (i / (semgHistory.length - 1)) * width;
+                const normalizedY = semgHistory[i] / maxUvVal;
+                const y = height - (normalizedY * height * 0.85) - 5;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        // --- Animation Loop ---
+        let lastTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+
+            const deltaTime = (now - lastTime) / 1000;
+            lastTime = now;
+
+            // Smooth Force Interpolation
+            targetForce = isSqueezing ? forceSliderVal : 0;
+            currentForce += (targetForce - currentForce) * 0.1;
+
+            // Calculate live uV signal with micro-noise
+            const noise = (Math.random() - 0.5) * 3.5;
+            const maxContractionSignal = 88.0; // Max amplitude at 100% force
+            const liveUv = Math.max(V_REST, V_REST + (currentForce * maxContractionSignal) + noise);
+
+            // Update 3-Second Sustained Timer
+            if (isSqueezing && currentForce > 0.8) {
+                holdDuration = Math.min(REQUIRED_HOLD_TIME, holdDuration + deltaTime);
+                if (holdDuration >= REQUIRED_HOLD_TIME && !testCompleted) {
+                    lockInVmvc(liveUv);
+                }
+            } else if (!testCompleted) {
+                holdDuration = Math.max(0, holdDuration - deltaTime * 1.5);
+            }
+
+            // Update UI elements
+            document.getElementById('live-force-val').innerText = `${Math.round(currentForce * 100)}%`;
+            document.getElementById('live-semg-val').innerText = `${liveUv.toFixed(1)} µV`;
+            document.getElementById('hold-timer-text').innerText = `${holdDuration.toFixed(1)}s / 3.0s`;
+            document.getElementById('hold-timer-bar').style.width = `${(holdDuration / REQUIRED_HOLD_TIME) * 100}%`;
+            document.getElementById('elevator-bar').style.height = `${currentForce * 100}%`;
+            document.getElementById('elevator-percent').innerText = `${Math.round(currentForce * 100)}%`;
+
+            // Dynamic 3D Model Animations during contraction
+            if (pelvicGlowMesh && spineBeamMesh) {
+                // Pulse & scale pelvic sphere
+                const scale = 1 + currentForce * 0.6 + Math.sin(now * 0.01) * 0.05 * currentForce;
+                pelvicGlowMesh.scale.set(scale, scale, scale);
+                pelvicGlowMesh.material.opacity = currentForce * 0.8;
+
+                // Spinal force beam glow and vertical scaling
+                spineBeamMesh.scale.y = 1 + currentForce * 0.3;
+                spineBeamMesh.material.opacity = currentForce * 0.9;
+
+                // Subtle anatomical shoulder stabilization shift
+                if (leftShoulder && rightShoulder) {
+                    leftShoulder.position.y = 1.55 - currentForce * 0.02;
+                    rightShoulder.position.y = 1.55 - currentForce * 0.02;
+                }
+            }
+
+            // Draw Waveform Canvas
+            drawWaveform(liveUv);
+
+            // Render Three.js scene
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // --- Lock In Test Results ---
+        function lockInVmvc(peakVal) {
+            testCompleted = true;
+            peakVmvc = peakVal;
+            target70Percent = peakVmvc * 0.70;
+
+            // Update Telemetry Header & Cards
+            document.getElementById('top-v-mvc').innerText = `${peakVmvc.toFixed(1)} µV`;
+            document.getElementById('top-target').innerText = `${target70Percent.toFixed(1)} µV`;
+
+            document.getElementById('card-v-mvc').innerText = `${peakVmvc.toFixed(1)} µV`;
+            document.getElementById('card-target-70').innerText = `${target70Percent.toFixed(1)} µV`;
+            document.getElementById('card-quality-score').innerText = `96 / 100`;
+
+            const badge = document.getElementById('test-status-badge');
+            badge.innerText = 'CALIBRATED';
+            badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+
+            // Show 70% Target Line on canvas
+            const targetLine = document.getElementById('target-line');
+            targetLine.classList.remove('hidden');
+            targetLine.style.bottom = `${(target70Percent / 120) * 100}%`;
+        }
+
+        // --- Reset Calibration ---
+        function resetMvcTest() {
+            testCompleted = false;
+            holdDuration = 0;
+            peakVmvc = 0;
+            target70Percent = 0;
+
+            document.getElementById('top-v-mvc').innerText = `-- µV`;
+            document.getElementById('top-target').innerText = `-- µV`;
+
+            document.getElementById('card-v-mvc').innerText = `-- µV`;
+            document.getElementById('card-target-70').innerText = `-- µV`;
+            document.getElementById('card-quality-score').innerText = `-- / 100`;
+
+            const badge = document.getElementById('test-status-badge');
+            badge.innerText = 'READY';
+            badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+
+            document.getElementById('target-line').classList.add('hidden');
+        }
+
+        // Initialize on window load
+        window.onload = function() {
+            init3D();
+            setupEventListeners();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

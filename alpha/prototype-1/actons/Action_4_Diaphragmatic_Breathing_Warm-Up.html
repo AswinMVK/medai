@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action 4: Diaphragmatic Breathing Warm-Up</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Three.js and OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#111827',
+                            900: '#0F172A',
+                            950: '#020617',
+                        },
+                        cyan: {
+                            400: '#22d3ee',
+                            500: '#0ea5e9',
+                        },
+                        emerald: {
+                            400: '#34d399',
+                            500: '#10b981',
+                        },
+                        amber: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #020617;
+            color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .glass-panel-interactive:hover {
+            border-color: rgba(14, 165, 233, 0.3);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E293B;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        .no-select {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        /* Pulsing breathing aura animation */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.2; transform: scale(0.98); }
+            50% { opacity: 0.6; transform: scale(1.02); }
+        }
+        .breathing-pulse {
+            animation: pulseGlow 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 md:p-6 text-slate-100">
+
+    <!-- Top Header Navigation -->
+    <header class="w-full max-w-7xl mx-auto glass-panel rounded-2xl p-4 mb-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-emerald-400 to-amber-400 flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg shadow-cyan-500/20">
+                <i class="fa-solid font-mono">V4</i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">ACTION 4</span>
+                    <h1 class="text-lg font-bold tracking-tight text-white">Diaphragmatic Breathing Warm-Up</h1>
+                </div>
+                <p class="text-xs text-slate-400">Thoraco-Abdominal Pacing & Pelvic Floor Relaxation Calibration</p>
+            </div>
+        </div>
+
+        <!-- Telemetry Header Badges -->
+        <div class="flex items-center gap-2 md:gap-5 text-xs overflow-x-auto w-full md:w-auto justify-between md:justify-end">
+            <div class="bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-clock text-cyan-400"></i>
+                <div>
+                    <div class="text-slate-400 text-[10px] uppercase font-mono">Exercise Clock</div>
+                    <div class="font-mono font-bold text-slate-200" id="top-timer">00 / 60s</div>
+                </div>
+            </div>
+            <div class="bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-arrows-spin text-emerald-400"></i>
+                <div>
+                    <div class="text-slate-400 text-[10px] uppercase font-mono">Completed Cycles</div>
+                    <div class="font-mono font-bold text-emerald-400" id="top-cycles">0 / 7</div>
+                </div>
+            </div>
+            <div class="bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-heart-pulse text-amber-400"></i>
+                <div>
+                    <div class="text-slate-400 text-[10px] uppercase font-mono">Pelvic sEMG ($V_{rest}$)</div>
+                    <div class="font-mono font-bold text-amber-400" id="top-semg">11.8 µV</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Grid Layout -->
+    <main class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 flex-grow">
+
+        <!-- Left / Center Column (3D Scene + Real-time Waveform) -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+
+            <!-- 3D Viewport Container -->
+            <div class="relative w-full h-[450px] md:h-[510px] glass-panel rounded-2xl overflow-hidden group">
+                <div id="threejs-canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+                <!-- Camera Preset Overlay Toolbar -->
+                <div class="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800/80 backdrop-blur-md">
+                    <button id="btn-cam-iso" onclick="setCameraView('iso')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30 transition-all">
+                        <i class="fa-solid fa-cube mr-1"></i> ISO
+                    </button>
+                    <button id="btn-cam-core" onclick="setCameraView('core')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-circle-dot text-emerald-400 mr-1"></i> Core Zoom
+                    </button>
+                    <button id="btn-cam-pelvis" onclick="setCameraView('pelvis')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-crosshairs text-amber-400 mr-1"></i> Pelvic Axis
+                    </button>
+                    <button id="btn-cam-side" onclick="setCameraView('side')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-child mr-1"></i> Side
+                    </button>
+                    <button id="btn-cam-front" onclick="setCameraView('front')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-user mr-1"></i> Front
+                    </button>
+                </div>
+
+                <!-- Breath Phase Guidance Dynamic Banner -->
+                <div class="absolute top-4 right-4 z-10 flex items-center gap-3 bg-slate-950/85 backdrop-blur-md px-4 py-2.5 rounded-xl border border-slate-800">
+                    <div id="phase-icon-container" class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold">
+                        <i class="fa-solid fa-lungs"></i>
+                    </div>
+                    <div>
+                        <div id="phase-badge" class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">INHALE (4s)</div>
+                        <div id="phase-instruction" class="text-xs text-slate-200">Expand belly • Pelvic floor lowers</div>
+                    </div>
+                </div>
+
+                <!-- 3D Visual Feedback Ring Scale Overlay -->
+                <div class="absolute bottom-4 left-4 z-10 pointer-events-none">
+                    <div class="bg-slate-950/80 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 text-xs flex items-center gap-3">
+                        <span class="flex h-3 w-3 relative">
+                          <span id="ring-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-3 w-3 bg-cyan-500"></span>
+                        </span>
+                        <div>
+                            <p class="font-semibold text-slate-200">Guided 3D Core Breathing Ring</p>
+                            <p class="text-[10px] text-slate-400">Ring expansion matches 4s Inhale / 4s Exhale rhythm</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pelvic Floor Descent & Abdominal Expansion Indicator -->
+                <div class="absolute bottom-4 right-4 z-10 w-32 bg-slate-950/85 p-3 rounded-xl border border-slate-800 backdrop-blur-md flex flex-col items-center">
+                    <span class="text-[10px] font-mono uppercase text-slate-400 mb-1">Diaphragm Depth</span>
+                    <div class="w-full bg-slate-800 h-24 rounded-lg p-1 relative flex flex-col justify-end overflow-hidden">
+                        <div id="depth-bar" class="w-full bg-gradient-to-t from-emerald-500 via-cyan-400 to-emerald-300 rounded transition-all duration-100" style="height: 0%;"></div>
+                        <div class="absolute inset-0 flex flex-col justify-between p-1 pointer-events-none opacity-30 text-[8px] font-mono text-white">
+                            <span>Max Inhale</span>
+                            <span>Mid Phase</span>
+                            <span>Exhale</span>
+                        </div>
+                    </div>
+                    <span id="depth-percent" class="text-xs font-mono font-bold mt-1 text-emerald-400">0% Expanded</span>
+                </div>
+            </div>
+
+            <!-- Real-time Breathing Sine Wave Canvas Monitor -->
+            <div class="glass-panel rounded-2xl p-4 flex flex-col gap-2">
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-wave-square text-emerald-400"></i>
+                        <span class="font-bold text-slate-200 uppercase font-mono tracking-wider">Breathing Trajectory & Diaphragmatic Expansion</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">Target vs Actual</span>
+                    </div>
+                    <div class="flex gap-4 font-mono text-[11px]">
+                        <span class="text-slate-400">Phase: <strong id="live-phase-text" class="text-emerald-400">Inhale (0.0s)</strong></span>
+                        <span class="text-cyan-400">Expansion: <strong id="live-expansion-text" class="text-cyan-300">0%</strong></span>
+                    </div>
+                </div>
+
+                <!-- Respiratory Waveform Canvas -->
+                <div class="relative w-full h-28 bg-slate-950 rounded-xl overflow-hidden border border-slate-800/80">
+                    <canvas id="respiratory-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Control Panel & Telemetry Column -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+
+            <!-- Primary Exercise Control Card -->
+            <div class="glass-panel rounded-2xl p-5 border-emerald-500/30 flex flex-col gap-4 relative overflow-hidden">
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-lungs text-emerald-400"></i>
+                        Warm-Up Pacing Control
+                    </h2>
+                    <span id="warmup-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">IDLE</span>
+                </div>
+
+                <!-- Main Action Buttons -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-toggle-play" onclick="toggleBreathingExercise()" class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border border-emerald-400/30 cursor-pointer">
+                        <i id="play-icon" class="fa-solid fa-play"></i>
+                        <span id="play-btn-text">START WARM-UP</span>
+                    </button>
+
+                    <button onclick="resetBreathingExercise()" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm border border-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>RESET</span>
+                    </button>
+                </div>
+
+                <!-- 60-Second Total Warm-Up Progress Bar -->
+                <div class="flex flex-col gap-1.5 pt-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-400">60s Warm-Up Adherence</span>
+                        <span id="exercise-progress-text" class="font-mono font-bold text-emerald-400">0.0s / 60.0s</span>
+                    </div>
+                    <div class="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                        <div id="exercise-progress-bar" class="bg-gradient-to-r from-cyan-500 via-emerald-400 to-amber-400 h-full rounded-full transition-all duration-75" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Interactive Manual Override / Testing Slider -->
+                <div class="flex flex-col gap-2 pt-3 border-t border-slate-800">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-400">Manual Expansion Override</span>
+                        <span id="slider-override-val" class="font-mono font-bold text-cyan-400">Auto Paced</span>
+                    </div>
+                    <input type="range" id="manual-expansion-slider" min="0" max="100" value="0" disabled class="w-full accent-emerald-400 bg-slate-800 rounded-lg h-2 cursor-not-allowed opacity-60">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                        <span>0% Exhale</span>
+                        <span>50% Neutral</span>
+                        <span>100% Full Inhale</span>
+                    </div>
+                </div>
+
+                <!-- Audio Tone Pacing Toggle -->
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+                    <span class="text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-volume-high text-cyan-400"></i> Pacing Sound Synthesizer
+                    </span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="audio-toggle" class="sr-only peer" checked>
+                        <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Telemetry & Diagnostic Analysis Panel -->
+            <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-cyan-400"></i>
+                    Warm-Up Biofeedback Data
+                </h3>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">Avg Inhale Expansion</div>
+                        <div id="card-avg-expansion" class="text-base font-mono font-bold text-emerald-400 mt-1">-- <span class="text-xs font-normal text-slate-400">%</span></div>
+                    </div>
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">Pelvic Relaxation</div>
+                        <div id="card-pelvic-relax" class="text-base font-mono font-bold text-cyan-400 mt-1">11.8 <span class="text-xs font-normal text-slate-400">µV</span></div>
+                    </div>
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">Valsalva Risk</div>
+                        <div id="card-valsalva-risk" class="text-base font-mono font-bold text-emerald-400 mt-1">LOW <span class="text-xs font-normal text-slate-400">(0%)</span></div>
+                    </div>
+                    <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">Adherence Score</div>
+                        <div id="card-adherence" class="text-base font-mono font-bold text-amber-400 mt-1">0 <span class="text-xs font-normal text-slate-400">%</span></div>
+                    </div>
+                </div>
+
+                <!-- Protocol Clinical Instructions -->
+                <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/60 text-xs flex flex-col gap-2">
+                    <div class="font-semibold text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-cyan-400"></i> Diaphragmatic Warm-Up Rules
+                    </div>
+                    <ul class="list-disc list-inside text-slate-400 space-y-1 text-[11px] leading-relaxed">
+                        <li><strong class="text-slate-200">Inhale (4s):</strong> Breathe deeply into abdominal cavity; abdomen expands outward and pelvic floor lowers.</li>
+                        <li><strong class="text-slate-200">Exhale (4s):</strong> Slowly exhale through pursed lips; abdomen gently contracts and pelvic floor softly lifts.</li>
+                        <li>Maintain relaxed shoulders to prevent secondary respiratory accessory muscle strain.</li>
+                    </ul>
+                </div>
+
+                <!-- JSON Payload Exporter -->
+                <button onclick="exportWarmupPayload()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-file-code text-cyan-400"></i> Export Warm-Up Telemetry Payload (JSON)
+                </button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-7xl mx-auto mt-4 text-center text-slate-500 text-xs py-2 flex flex-col sm:flex-row justify-between items-center gap-2 border-t border-slate-900">
+        <div>Medical Diagnostic Engine • Action 4 Diaphragmatic Breathing Protocol</div>
+        <div class="font-mono text-[10px] text-slate-600">v4.1.0-3D-BREATHING</div>
+    </footer>
+
+    <!-- Three.js & Application Logic Script -->
+    <script>
+        // --- Globals & State ---
+        let scene, camera, renderer, controls;
+        let humanGroup, chairGroup;
+        let bellyMesh, pelvicRingMesh, breathingGuidanceRing, diaphragmMesh;
+        let leftShoulder, rightShoulder;
+
+        // Exercise State
+        let isRunning = false;
+        let exerciseTime = 0; // 0 to 60s
+        const TOTAL_DURATION = 60.0;
+        const CYCLE_TIME = 8.0; // 4s inhale + 4s exhale
+        let currentCycleCount = 0;
+        let currentPhase = 'INHALE'; // 'INHALE' or 'EXHALE'
+        let currentExpansion = 0; // 0.0 (exhale max) to 1.0 (inhale max)
+
+        // Web Audio Synthesizer
+        let audioCtx = null;
+
+        // Telemetry Data
+        let expansionHistory = [];
+        let totalExpansionSum = 0;
+        let sampleCount = 0;
+        let restingSemg = 11.8; // microvolts baseline
+
+        // Waveform Canvas Setup
+        const canvas = document.getElementById('respiratory-canvas');
+        const ctx = canvas.getContext('2d');
+        let waveHistory = new Array(200).fill(0);
+
+        // --- Initialize 3D WebGL Scene ---
+        function init3D() {
+            const container = document.getElementById('threejs-canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Scene & Fog
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x020617);
+            scene.fog = new THREE.FogExp2(0x020617, 0.035);
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            camera.position.set(3.2, 1.8, 3.8);
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 + 0.1;
+            controls.target.set(0, 0.85, 0);
+            controls.update();
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x38bdf8, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(5, 8, 5);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            const breathingSpotLight = new THREE.SpotLight(0x10b981, 2.5, 10, Math.PI / 4, 0.5);
+            breathingSpotLight.position.set(0, 3, 2);
+            scene.add(breathingSpotLight);
+
+            // Floor Grid
+            const gridHelper = new THREE.GridHelper(10, 20, 0x0ea5e9, 0x1e293b);
+            gridHelper.position.y = 0;
+            scene.add(gridHelper);
+
+            // Build Procedural Chair and Humanoid
+            buildChair();
+            buildHumanoid();
+
+            // Build Dynamic 3D Breathing Guidance Ring surrounding core
+            buildBreathingRing();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // --- Build Chair Mesh ---
+        function buildChair() {
+            chairGroup = new THREE.Group();
+            const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.8 });
+            const chromeMaterial = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.2, metalness: 0.9 });
+
+            // Seat Cushion
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.8), darkMaterial);
+            seat.position.set(0, 0.75, 0);
+            seat.castShadow = true;
+            seat.receiveShadow = true;
+            chairGroup.add(seat);
+
+            // Backrest
+            const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.7, 0.06), darkMaterial);
+            backrest.position.set(0, 1.2, -0.38);
+            backrest.castShadow = true;
+            chairGroup.add(backrest);
+
+            // Legs
+            const legGeo = new THREE.CylinderGeometry(0.025, 0.02, 0.75);
+            const legPositions = [
+                [-0.35, 0.375, -0.35],
+                [0.35, 0.375, -0.35],
+                [-0.35, 0.375, 0.35],
+                [0.35, 0.375, 0.35]
+            ];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(legGeo, chromeMaterial);
+                leg.position.set(...pos);
+                leg.castShadow = true;
+                chairGroup.add(leg);
+            });
+
+            scene.add(chairGroup);
+        }
+
+        // --- Build Humanoid Figure with Diaphragmatic Morphable Meshes ---
+        function buildHumanoid() {
+            humanGroup = new THREE.Group();
+
+            const skinMaterial = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                roughness: 0.3,
+                metalness: 0.2,
+                transparent: true,
+                opacity: 0.82
+            });
+
+            const jointMaterial = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                roughness: 0.2,
+                metalness: 0.5
+            });
+
+            // Pelvis Mesh
+            const pelvisGeo = new THREE.CylinderGeometry(0.22, 0.18, 0.25, 16);
+            const pelvis = new THREE.Mesh(pelvisGeo, skinMaterial);
+            pelvis.position.set(0, 0.88, 0);
+            humanGroup.add(pelvis);
+
+            // Pelvic Floor Lowering/Lifting Ring Visualizer
+            const pelvicRingGeo = new THREE.TorusGeometry(0.18, 0.025, 16, 32);
+            const pelvicRingMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.5,
+                roughness: 0.3
+            });
+            pelvicRingMesh = new THREE.Mesh(pelvicRingGeo, pelvicRingMat);
+            pelvicRingMesh.rotation.x = Math.PI / 2;
+            pelvicRingMesh.position.set(0, 0.78, 0); // At base of pelvis
+            humanGroup.add(pelvicRingMesh);
+
+            // Upper Chest Torso
+            const chestGeo = new THREE.CylinderGeometry(0.28, 0.25, 0.35, 16);
+            const chestMesh = new THREE.Mesh(chestGeo, skinMaterial);
+            chestMesh.position.set(0, 1.42, 0);
+            humanGroup.add(chestMesh);
+
+            // Abdominal / Belly Mesh (Dynamic Expansion Morph Target)
+            const bellyGeo = new THREE.SphereGeometry(0.24, 24, 24);
+            const bellyMat = new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.85
+            });
+            bellyMesh = new THREE.Mesh(bellyGeo, bellyMat);
+            bellyMesh.position.set(0, 1.15, 0.06); // Slightly forward for belly expansion
+            humanGroup.add(bellyMesh);
+
+            // Diaphragm Muscle Dome Mesh (Inside Torso)
+            const diaphragmGeo = new THREE.SphereGeometry(0.22, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+            const diaphragmMat = new THREE.MeshBasicMaterial({
+                color: 0x34d399,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.6
+            });
+            diaphragmMesh = new THREE.Mesh(diaphragmGeo, diaphragmMat);
+            diaphragmMesh.position.set(0, 1.25, 0);
+            diaphragmMesh.rotation.x = Math.PI; // Inverted dome
+            humanGroup.add(diaphragmMesh);
+
+            // Neck & Head
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.12), skinMaterial);
+            neck.position.set(0, 1.68, 0);
+            humanGroup.add(neck);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 24), skinMaterial);
+            head.position.set(0, 1.86, 0);
+            humanGroup.add(head);
+
+            // Shoulders (Stay relaxed)
+            const shoulderGeo = new THREE.SphereGeometry(0.09, 16, 16);
+            leftShoulder = new THREE.Mesh(shoulderGeo, jointMaterial);
+            leftShoulder.position.set(-0.32, 1.55, 0);
+            rightShoulder = new THREE.Mesh(shoulderGeo, jointMaterial);
+            rightShoulder.position.set(0.32, 1.55, 0);
+            humanGroup.add(leftShoulder, rightShoulder);
+
+            // Upper Arms
+            const upperArmGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.38);
+            const leftUpperArm = new THREE.Mesh(upperArmGeo, skinMaterial);
+            leftUpperArm.position.set(-0.32, 1.35, 0.08);
+            leftUpperArm.rotation.x = Math.PI / 8;
+
+            const rightUpperArm = new THREE.Mesh(upperArmGeo, skinMaterial);
+            rightUpperArm.position.set(0.32, 1.35, 0.08);
+            rightUpperArm.rotation.x = Math.PI / 8;
+            humanGroup.add(leftUpperArm, rightUpperArm);
+
+            // Forearms angled on thighs
+            const forearmGeo = new THREE.CylinderGeometry(0.05, 0.04, 0.38);
+            const leftForearm = new THREE.Mesh(forearmGeo, skinMaterial);
+            leftForearm.position.set(-0.25, 1.12, 0.26);
+            leftForearm.rotation.x = Math.PI / 2.2;
+            leftForearm.rotation.z = -Math.PI / 12;
+
+            const rightForearm = new THREE.Mesh(forearmGeo, skinMaterial);
+            rightForearm.position.set(0.25, 1.12, 0.26);
+            rightForearm.rotation.x = Math.PI / 2.2;
+            rightForearm.rotation.z = Math.PI / 12;
+            humanGroup.add(leftForearm, rightForearm);
+
+            // Hands on thighs
+            const handGeo = new THREE.BoxGeometry(0.08, 0.03, 0.14);
+            const leftHand = new THREE.Mesh(handGeo, jointMaterial);
+            leftHand.position.set(-0.22, 1.02, 0.42);
+            const rightHand = new THREE.Mesh(handGeo, jointMaterial);
+            rightHand.position.set(0.22, 1.02, 0.42);
+            humanGroup.add(leftHand, rightHand);
+
+            // Legs Sitting Ergonomically
+            const thighGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.55);
+            const leftThigh = new THREE.Mesh(thighGeo, skinMaterial);
+            leftThigh.position.set(-0.18, 0.78, 0.28);
+            leftThigh.rotation.x = Math.PI / 2;
+
+            const rightThigh = new THREE.Mesh(thighGeo, skinMaterial);
+            rightThigh.position.set(0.18, 0.78, 0.28);
+            rightThigh.rotation.x = Math.PI / 2;
+            humanGroup.add(leftThigh, rightThigh);
+
+            const calfGeo = new THREE.CylinderGeometry(0.08, 0.06, 0.72);
+            const leftCalf = new THREE.Mesh(calfGeo, skinMaterial);
+            leftCalf.position.set(-0.18, 0.38, 0.56);
+            const rightCalf = new THREE.Mesh(calfGeo, skinMaterial);
+            rightCalf.position.set(0.18, 0.38, 0.56);
+            humanGroup.add(leftCalf, rightCalf);
+
+            const footGeo = new THREE.BoxGeometry(0.11, 0.06, 0.24);
+            const leftFoot = new THREE.Mesh(footGeo, jointMaterial);
+            leftFoot.position.set(-0.18, 0.03, 0.62);
+            const rightFoot = new THREE.Mesh(footGeo, jointMaterial);
+            rightFoot.position.set(0.18, 0.03, 0.62);
+            humanGroup.add(leftFoot, rightFoot);
+
+            scene.add(humanGroup);
+        }
+
+        // --- Build Surrounding 3D Breathing Pacing Ring ---
+        function buildBreathingRing() {
+            const ringGeo = new THREE.TorusGeometry(0.65, 0.02, 16, 64);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0x22d3ee,
+                wireframe: false,
+                transparent: true,
+                opacity: 0.8
+            });
+            breathingGuidanceRing = new THREE.Mesh(ringGeo, ringMat);
+            breathingGuidanceRing.rotation.x = Math.PI / 2;
+            breathingGuidanceRing.position.set(0, 1.15, 0.05); // Surrounds abdominal center
+            scene.add(breathingGuidanceRing);
+        }
+
+        // --- Camera View Presets ---
+        function setCameraView(view) {
+            let targetPos = { x: 3.2, y: 1.8, z: 3.8 };
+            let targetLookAt = { x: 0, y: 0.85, z: 0 };
+
+            switch(view) {
+                case 'core':
+                    targetPos = { x: 1.5, y: 1.25, z: 1.8 };
+                    targetLookAt = { x: 0, y: 1.15, z: 0.1 };
+                    break;
+                case 'pelvis':
+                    targetPos = { x: 1.2, y: 0.95, z: 1.4 };
+                    targetLookAt = { x: 0, y: 0.8, z: 0.1 };
+                    break;
+                case 'side':
+                    targetPos = { x: 3.2, y: 1.15, z: 0.2 };
+                    targetLookAt = { x: 0, y: 1.0, z: 0 };
+                    break;
+                case 'front':
+                    targetPos = { x: 0, y: 1.15, z: 3.2 };
+                    targetLookAt = { x: 0, y: 1.0, z: 0 };
+                    break;
+                case 'iso':
+                default:
+                    targetPos = { x: 3.2, y: 1.8, z: 3.8 };
+                    targetLookAt = { x: 0, y: 0.85, z: 0 };
+                    break;
+            }
+
+            const startPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+            const startLook = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+            const startTime = performance.now();
+
+            function animateCamera(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / 600, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+
+                camera.position.x = startPos.x + (targetPos.x - startPos.x) * ease;
+                camera.position.y = startPos.y + (targetPos.y - startPos.y) * ease;
+                camera.position.z = startPos.z + (targetPos.z - startPos.z) * ease;
+
+                controls.target.x = startLook.x + (targetLookAt.x - startLook.x) * ease;
+                controls.target.y = startLook.y + (targetLookAt.y - startLook.y) * ease;
+                controls.target.z = startLook.z + (targetLookAt.z - startLook.z) * ease;
+
+                controls.update();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateCamera);
+                }
+            }
+            requestAnimationFrame(animateCamera);
+        }
+
+        // --- Window Resize Listener ---
+        function onWindowResize() {
+            const container = document.getElementById('threejs-canvas-container');
+            if (!container) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        // --- Web Audio Pacing Sound Synthesizer ---
+        function playPacingTone(frequency, duration) {
+            const audioToggle = document.getElementById('audio-toggle');
+            if (!audioToggle || !audioToggle.checked) return;
+
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+                gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {
+                // Audio context fallback suppression
+            }
+        }
+
+        // --- Breathing Exercise Controller Logic ---
+        function toggleBreathingExercise() {
+            isRunning = !isRunning;
+
+            const btnText = document.getElementById('play-btn-text');
+            const playIcon = document.getElementById('play-icon');
+            const badge = document.getElementById('warmup-status-badge');
+            const slider = document.getElementById('manual-expansion-slider');
+
+            if (isRunning) {
+                btnText.innerText = 'PAUSE WARM-UP';
+                playIcon.className = 'fa-solid fa-pause';
+                badge.innerText = 'ACTIVE PACING';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                slider.disabled = true;
+                slider.classList.add('opacity-60', 'cursor-not-allowed');
+
+                // Play starting audio tone
+                playPacingTone(440, 0.2);
+            } else {
+                btnText.innerText = 'RESUME WARM-UP';
+                playIcon.className = 'fa-solid fa-play';
+                badge.innerText = 'PAUSED';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30';
+                slider.disabled = false;
+                slider.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        function resetBreathingExercise() {
+            isRunning = false;
+            exerciseTime = 0;
+            currentCycleCount = 0;
+            currentExpansion = 0;
+
+            document.getElementById('play-btn-text').innerText = 'START WARM-UP';
+            document.getElementById('play-icon').className = 'fa-solid fa-play';
+
+            const badge = document.getElementById('warmup-status-badge');
+            badge.innerText = 'IDLE';
+            badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+
+            const slider = document.getElementById('manual-expansion-slider');
+            slider.value = 0;
+            slider.disabled = false;
+            slider.classList.remove('opacity-60', 'cursor-not-allowed');
+
+            updateUI();
+        }
+
+        // --- Update UI Telemetry & Phase Instructions ---
+        function updateUI() {
+            // Header Stats
+            document.getElementById('top-timer').innerText = `${Math.floor(exerciseTime).toString().padStart(2, '0')} / 60s`;
+            document.getElementById('top-cycles').innerText = `${currentCycleCount} / 7`;
+
+            // Progress bar
+            const percentTotal = (exerciseTime / TOTAL_DURATION) * 100;
+            document.getElementById('exercise-progress-bar').style.width = `${percentTotal}%`;
+            document.getElementById('exercise-progress-text').innerText = `${exerciseTime.toFixed(1)}s / 60.0s`;
+
+            // Diaphragm depth visual bar
+            document.getElementById('depth-bar').style.height = `${currentExpansion * 100}%`;
+            document.getElementById('depth-percent').innerText = `${Math.round(currentExpansion * 100)}% Expanded`;
+
+            // Live Phase Texts
+            const cycleTimeOffset = exerciseTime % CYCLE_TIME;
+            const livePhaseText = document.getElementById('live-phase-text');
+            const liveExpansionText = document.getElementById('live-expansion-text');
+
+            liveExpansionText.innerText = `${Math.round(currentExpansion * 100)}%`;
+
+            const phaseBadge = document.getElementById('phase-badge');
+            const phaseInstruction = document.getElementById('phase-instruction');
+            const phaseIcon = document.getElementById('phase-icon-container');
+
+            if (currentPhase === 'INHALE') {
+                livePhaseText.innerText = `Inhale (${cycleTimeOffset.toFixed(1)}s)`;
+                livePhaseText.className = 'text-emerald-400';
+
+                phaseBadge.innerText = 'INHALE (4s)';
+                phaseBadge.className = 'text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold';
+                phaseInstruction.innerText = 'Belly expands outward • Pelvic floor lowers';
+                phaseIcon.className = 'w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold';
+            } else {
+                livePhaseText.innerText = `Exhale (${(cycleTimeOffset - 4.0).toFixed(1)}s)`;
+                livePhaseText.className = 'text-cyan-400';
+
+                phaseBadge.innerText = 'EXHALE (4s)';
+                phaseBadge.className = 'text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold';
+                phaseInstruction.innerText = 'Exhale through pursed lips • Pelvic floor lifts';
+                phaseIcon.className = 'w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold';
+            }
+
+            // Cards Analytics
+            if (sampleCount > 0) {
+                const avgExp = (totalExpansionSum / sampleCount) * 100;
+                document.getElementById('card-avg-expansion').innerText = `${Math.round(avgExp)}%`;
+            }
+
+            const adherenceVal = Math.min(100, Math.round((exerciseTime / TOTAL_DURATION) * 100));
+            document.getElementById('card-adherence').innerText = `${adherenceVal}%`;
+        }
+
+        // --- Render Waveform Sine Curve ---
+        function drawRespiratoryWaveform(targetVal, actualVal) {
+            const width = canvas.width = canvas.clientWidth;
+            const height = canvas.height = canvas.clientHeight;
+
+            waveHistory.push({ target: targetVal, actual: actualVal });
+            if (waveHistory.length > width) {
+                waveHistory.shift();
+            }
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Grid background
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let x = 0; x < width; x += 30) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, height);
+            }
+            for (let y = 0; y < height; y += 20) {
+                ctx.moveTo(0, y); ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+
+            // Midline neutral baseline
+            ctx.strokeStyle = '#334155';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, height / 2);
+            ctx.lineTo(width, height / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Target Sine Wave Curve
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < waveHistory.length; i++) {
+                const x = (i / (waveHistory.length - 1)) * width;
+                const y = height - (waveHistory[i].target * height * 0.75) - (height * 0.125);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Actual Expansion Wave Curve
+            ctx.beginPath();
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2.5;
+            for (let i = 0; i < waveHistory.length; i++) {
+                const x = (i / (waveHistory.length - 1)) * width;
+                const y = height - (waveHistory[i].actual * height * 0.75) - (height * 0.125);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        // --- Export JSON Payload ---
+        function exportWarmupPayload() {
+            const payload = {
+                action: "Action 4: Diaphragmatic Breathing Warm-Up",
+                timestamp: new Date().toISOString(),
+                exerciseDurationSeconds: parseFloat(exerciseTime.toFixed(1)),
+                completedCycles: currentCycleCount,
+                targetCycles: 7,
+                adherencePercentage: Math.min(100, Math.round((exerciseTime / TOTAL_DURATION) * 100)),
+                averageInhaleDepthPercent: sampleCount > 0 ? Math.round((totalExpansionSum / sampleCount) * 100) : 0,
+                pelvicFloorRestingSemgUv: restingSemg,
+                valsalvaRiskScore: "0% (No straining detected)"
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Action4_Breathing_Warmup_Telemetry.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        // --- Main Animation Loop ---
+        let lastTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+
+            const deltaTime = (now - lastTime) / 1000;
+            lastTime = now;
+
+            // Handle Timing & Pacing Cycle Logic
+            if (isRunning) {
+                exerciseTime += deltaTime;
+                if (exerciseTime >= TOTAL_DURATION) {
+                    exerciseTime = TOTAL_DURATION;
+                    isRunning = false;
+                    document.getElementById('play-btn-text').innerText = 'COMPLETED';
+                    document.getElementById('play-icon').className = 'fa-solid fa-circle-check';
+                    const badge = document.getElementById('warmup-status-badge');
+                    badge.innerText = 'FINISHED';
+                    badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                }
+
+                const cycleTimeOffset = exerciseTime % CYCLE_TIME;
+                currentCycleCount = Math.floor(exerciseTime / CYCLE_TIME);
+
+                let previousPhase = currentPhase;
+                if (cycleTimeOffset < 4.0) {
+                    currentPhase = 'INHALE';
+                    // 0.0 to 1.0 (Sinusoidal smooth expansion)
+                    const progress = cycleTimeOffset / 4.0;
+                    currentExpansion = 0.5 - 0.5 * Math.cos(progress * Math.PI);
+
+                    if (previousPhase !== 'INHALE') {
+                        playPacingTone(523.25, 0.15); // C5 tone for Inhale start
+                    }
+                } else {
+                    currentPhase = 'EXHALE';
+                    // 1.0 to 0.0 (Sinusoidal smooth contraction)
+                    const progress = (cycleTimeOffset - 4.0) / 4.0;
+                    currentExpansion = 0.5 + 0.5 * Math.cos(progress * Math.PI);
+
+                    if (previousPhase !== 'EXHALE') {
+                        playPacingTone(392.00, 0.15); // G4 tone for Exhale start
+                    }
+                }
+
+                // Sample telemetry
+                totalExpansionSum += currentExpansion;
+                sampleCount++;
+            } else {
+                // Manual Slider Override if paused
+                const slider = document.getElementById('manual-expansion-slider');
+                if (!slider.disabled) {
+                    currentExpansion = parseFloat(slider.value) / 100;
+                    document.getElementById('slider-override-val').innerText = `${Math.round(currentExpansion * 100)}%`;
+                }
+            }
+
+            // Target Sine Trajectory calculation
+            const targetExpansion = 0.5 - 0.5 * Math.cos((exerciseTime % CYCLE_TIME) / CYCLE_TIME * Math.PI * 2);
+
+            // --- Apply 3D Morphing Animations ---
+            if (bellyMesh && pelvicRingMesh && breathingGuidanceRing && diaphragmMesh) {
+                // 1. Abdominal / Belly Outward Expansion (1.0x to 1.45x scale)
+                const bellyScale = 1.0 + currentExpansion * 0.45;
+                bellyMesh.scale.set(bellyScale, bellyScale * 0.95, bellyScale * 1.1);
+
+                // Color shift from cyan-emerald during inhale to deeper teal during exhale
+                const glowIntensity = 0.3 + currentExpansion * 0.5;
+                bellyMesh.material.emissive = new THREE.Color(0x10b981).multiplyScalar(glowIntensity);
+
+                // 2. Pelvic Floor Descent Mechanics
+                // Inhale (belly expands) -> Pelvic floor gently lowers down (-Y) and widens slightly
+                // Exhale (belly contracts) -> Pelvic floor softly lifts (+Y)
+                const pelvicDescentY = 0.78 - (currentExpansion * 0.06);
+                const pelvicWidth = 1.0 + (currentExpansion * 0.12);
+                pelvicRingMesh.position.y = pelvicDescentY;
+                pelvicRingMesh.scale.set(pelvicWidth, pelvicWidth, 1.0);
+
+                // 3. Diaphragm Dome Flattening & Descent
+                diaphragmMesh.position.y = 1.28 - (currentExpansion * 0.08);
+
+                // 4. Surrounding 3D Guidance Ring Scaling (Smooth 4s pulse)
+                const ringScale = 0.85 + (currentExpansion * 0.45);
+                breathingGuidanceRing.scale.set(ringScale, ringScale, ringScale);
+                breathingGuidanceRing.material.opacity = 0.4 + (currentExpansion * 0.5);
+            }
+
+            // Update UI & Draw Waveforms
+            updateUI();
+            drawRespiratoryWaveform(targetExpansion, currentExpansion);
+
+            // Render Three.js Scene
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Setup Manual Input Slider Listener
+        function setupControls() {
+            const slider = document.getElementById('manual-expansion-slider');
+            slider.addEventListener('input', (e) => {
+                if (!isRunning) {
+                    currentExpansion = parseFloat(e.target.value) / 100;
+                    document.getElementById('slider-override-val').innerText = `${e.target.value}%`;
+                }
+            });
+        }
+
+        // Initialize Application
+        window.onload = function() {
+            init3D();
+            setupControls();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

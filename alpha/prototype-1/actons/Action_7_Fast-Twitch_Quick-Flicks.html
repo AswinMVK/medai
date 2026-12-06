@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action 7: Fast-Twitch "Quick-Flicks" Simulation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        clinical: {
+                            bg: '#0F172A',
+                            card: '#1E293B',
+                            border: '#334155',
+                            cyan: '#0EA5E9',
+                            emerald: '#10B981',
+                            amber: '#F59E0B',
+                            rose: '#F43F5E',
+                            purple: '#8B5CF6',
+                            muted: '#94A3B8'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0F172A;
+            color: #F8FAFC;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0F172A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0EA5E9;
+        }
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.4);
+        }
+        .glow-amber {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans antialiased overflow-hidden">
+
+    <!-- Header Navigation -->
+    <header class="h-14 border-b border-clinical-border bg-clinical-card px-4 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-clinical-amber/20 border border-clinical-amber flex items-center justify-center text-clinical-amber font-mono font-bold text-sm">
+                A7
+            </div>
+            <div>
+                <h1 class="text-sm font-semibold tracking-wide text-white flex items-center gap-2">
+                    ACTION 7: FAST-TWITCH "QUICK-FLICKS"
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-clinical-amber/20 text-clinical-amber border border-clinical-amber/40 font-mono font-bold">Type II Fiber Training</span>
+                </h1>
+                <p class="text-[11px] text-clinical-muted">High-Speed Reflex Muscle Recruitment & Rapid Release Protocol</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3 text-xs">
+            <div class="hidden sm:flex items-center space-x-2 bg-clinical-bg px-3 py-1.5 rounded-lg border border-clinical-border">
+                <span class="text-clinical-muted">Phase:</span>
+                <span id="phase-badge" class="font-mono font-bold text-clinical-amber uppercase">READY TO START</span>
+            </div>
+
+            <button onclick="exportSessionJSON()" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-clinical-border hover:bg-clinical-cyan/20 hover:border-clinical-cyan border border-transparent text-white transition text-xs font-medium">
+                <i class="fa-solid fa-file-export text-clinical-cyan"></i>
+                <span>Export Telemetry</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden relative">
+
+        <!-- 3D Canvas & Waveform Viewport (8 Cols) -->
+        <main class="lg:col-span-8 flex flex-col h-full relative bg-clinical-bg">
+            
+            <!-- 3D Scene Viewport -->
+            <div class="relative flex-1 w-full h-full">
+                <div id="canvas-container" class="w-full h-full"></div>
+
+                <!-- Floating Camera Controls -->
+                <div class="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5 bg-clinical-card/90 backdrop-blur border border-clinical-border p-1.5 rounded-xl shadow-lg">
+                    <span class="text-[10px] text-clinical-muted px-2 py-1 flex items-center uppercase tracking-wider font-mono font-bold">View Preset:</span>
+                    <button onclick="setCameraPreset('isometric')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-cyan/20 hover:text-clinical-cyan transition text-slate-300">Isometric</button>
+                    <button onclick="setCameraPreset('front')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-cyan/20 hover:text-clinical-cyan transition text-slate-300">Front View</button>
+                    <button onclick="setCameraPreset('side')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-cyan/20 hover:text-clinical-cyan transition text-slate-300">Side View</button>
+                    <button onclick="setCameraPreset('pelvis')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-amber/20 border border-clinical-amber text-clinical-amber transition font-semibold">Pelvis Focus</button>
+                    <button onclick="setCameraPreset('top')" class="cam-btn px-2.5 py-1 text-xs rounded-lg bg-clinical-border hover:bg-clinical-cyan/20 hover:text-clinical-cyan transition text-slate-300">Top View</button>
+                </div>
+
+                <!-- Guidance Cue Box -->
+                <div class="absolute top-4 right-4 z-10 text-right">
+                    <div id="prompt-box" class="bg-clinical-card/90 backdrop-blur px-4 py-2.5 rounded-xl border border-clinical-amber/40 shadow-xl transition-all">
+                        <span class="text-[10px] text-clinical-muted block font-mono uppercase tracking-wider">Reflex Cue</span>
+                        <span id="prompt-text" class="text-sm font-bold text-clinical-amber font-mono">PRESS "START ROUTINE" TO BEGIN</span>
+                    </div>
+                </div>
+
+                <!-- Rhythm & Metronome Gauge -->
+                <div class="absolute bottom-4 left-4 z-10 bg-clinical-card/90 backdrop-blur border border-clinical-border p-3 rounded-xl max-w-xs w-64 shadow-lg">
+                    <div class="flex justify-between items-center text-xs mb-1.5">
+                        <span class="text-clinical-muted font-mono uppercase text-[10px]">Pace Metronome (1s / 1s)</span>
+                        <span id="rhythm-timer-text" class="font-mono font-bold text-clinical-amber">1.0s / 1.0s</span>
+                    </div>
+                    <div class="w-full bg-clinical-bg h-2 rounded-full overflow-hidden border border-clinical-border relative">
+                        <div id="rhythm-progress-bar" class="bg-clinical-amber h-full w-0 transition-all duration-75"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] font-mono text-clinical-muted mt-1">
+                        <span>FLICK (1.0s)</span>
+                        <span>RELEASE (1.0s)</span>
+                    </div>
+                </div>
+
+                <!-- 3D Orbit Helper Hint -->
+                <div class="absolute bottom-4 right-4 z-10 bg-clinical-card/70 backdrop-blur px-2.5 py-1 rounded-lg border border-clinical-border text-[10px] text-clinical-muted font-mono">
+                    <i class="fa-solid fa-hand-pointer mr-1 text-clinical-cyan"></i> Drag to Rotate | Scroll to Zoom
+                </div>
+            </div>
+
+            <!-- sEMG Signal Canvas -->
+            <div class="h-44 border-t border-clinical-border bg-clinical-card p-3 flex flex-col shrink-0">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-bolt text-clinical-amber text-xs"></i>
+                        <span class="text-xs font-semibold text-white tracking-wide">HIGH-SPEED sEMG REFLEX WAVEFORM</span>
+                    </div>
+                    <div class="flex items-center space-x-4 text-[11px] font-mono">
+                        <span class="text-clinical-amber"><i class="fa-solid fa-minus mr-1"></i>Live EMG Signal</span>
+                        <span class="text-clinical-emerald"><i class="fa-solid fa-minus mr-1"></i>Peak Target (&gt;80% V_mvc)</span>
+                    </div>
+                </div>
+                <div class="flex-1 relative w-full h-full bg-clinical-bg rounded-lg border border-clinical-border overflow-hidden">
+                    <canvas id="semg-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Side Dashboard (4 Cols) -->
+        <aside class="lg:col-span-4 border-l border-clinical-border bg-clinical-card p-4 flex flex-col justify-between overflow-y-auto space-y-4">
+            
+            <!-- Section 1: Routine Controls & Squeeze Drive -->
+            <div class="space-y-4">
+                <div class="border-b border-clinical-border pb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center justify-between">
+                        <span>DRILL EXECUTION</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-clinical-amber/20 text-clinical-amber border border-clinical-amber/30">10 Repetitions</span>
+                    </h2>
+                    <p class="text-xs text-clinical-muted mt-0.5">Rapid contractions targeting Type II fast-twitch pelvic fibers.</p>
+                </div>
+
+                <!-- Mode Selection -->
+                <div class="grid grid-cols-2 gap-2 p-1 bg-clinical-bg rounded-xl border border-clinical-border">
+                    <button id="mode-paced-btn" onclick="setMode('paced')" class="py-1.5 text-xs font-semibold rounded-lg bg-clinical-amber text-clinical-bg transition">Auto-Paced</button>
+                    <button id="mode-manual-btn" onclick="setMode('manual')" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Manual Key/Tap</button>
+                </div>
+
+                <!-- Routine Trigger Buttons -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-start" onclick="startRoutine()" class="py-3 px-3 rounded-xl bg-clinical-amber hover:bg-clinical-amber/90 text-clinical-bg font-bold text-xs flex items-center justify-center space-x-2 transition shadow-lg glow-amber">
+                        <i class="fa-solid fa-play"></i>
+                        <span id="start-btn-text">Start Routine</span>
+                    </button>
+                    <button onclick="resetRoutine()" class="py-3 px-3 rounded-xl bg-clinical-border hover:bg-slate-700 text-white font-medium text-xs flex items-center justify-center space-x-1.5 transition">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Reset Drill</span>
+                    </button>
+                </div>
+
+                <!-- Interactive Squeeze Button & Force Slider -->
+                <div class="bg-clinical-bg p-3.5 rounded-xl border border-clinical-border text-center space-y-3">
+                    <span class="text-[11px] text-clinical-muted block font-mono uppercase tracking-wider">Tactile Reflex Drive</span>
+                    
+                    <button id="btn-flick-trigger"
+                            onmousedown="handleFlickStart()" onmouseup="handleFlickEnd()"
+                            ontouchstart="handleFlickStart()" ontouchend="handleFlickEnd()"
+                            class="w-full py-4 rounded-xl border-2 border-dashed border-clinical-amber/60 hover:border-clinical-amber bg-clinical-amber/10 active:bg-clinical-amber/30 transition flex flex-col items-center justify-center cursor-pointer select-none">
+                        <i class="fa-solid fa-bolt text-clinical-amber text-xl mb-1"></i>
+                        <span class="text-xs font-bold text-white tracking-wider">TAP & HOLD SPACEBAR TO FLICK</span>
+                        <span class="text-[10px] text-clinical-muted">Release instantly for rapid relaxation</span>
+                    </button>
+
+                    <!-- Force Slider -->
+                    <div class="space-y-1 pt-1">
+                        <div class="flex justify-between text-[11px] font-mono">
+                            <span class="text-clinical-muted">Contraction Force Target:</span>
+                            <span id="force-slider-val" class="text-clinical-amber font-bold">100% V_mvc</span>
+                        </div>
+                        <input type="range" id="force-slider" min="50" max="100" value="100" oninput="updateForceSlider(this.value)" class="w-full h-1.5 bg-clinical-border rounded-lg appearance-none cursor-pointer accent-amber-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Real-time Telemetry Metrics -->
+            <div class="space-y-3">
+                <div class="border-b border-clinical-border pb-2 flex justify-between items-center">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Reflex Telemetry</h2>
+                    <span id="rep-counter" class="text-xs font-mono font-bold text-clinical-amber">REP: 0 / 10</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <!-- Metric 1: Rise Time (ms) -->
+                    <div class="bg-clinical-bg p-2.5 rounded-lg border border-clinical-border text-center">
+                        <span class="text-[9px] text-clinical-muted block font-mono">RISE TIME</span>
+                        <div class="mt-1">
+                            <span id="metric-risetime" class="text-lg font-mono font-bold text-clinical-cyan">--</span>
+                            <span class="text-[10px] text-clinical-muted font-mono block">ms</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 2: Peak Power -->
+                    <div class="bg-clinical-bg p-2.5 rounded-lg border border-clinical-border text-center">
+                        <span class="text-[9px] text-clinical-muted block font-mono">PEAK POWER</span>
+                        <div class="mt-1">
+                            <span id="metric-peak" class="text-lg font-mono font-bold text-clinical-amber">--</span>
+                            <span class="text-[10px] text-clinical-muted font-mono block">% V_mvc</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 3: Release Quality -->
+                    <div class="bg-clinical-bg p-2.5 rounded-lg border border-clinical-border text-center">
+                        <span class="text-[9px] text-clinical-muted block font-mono">RELEASE QUAL</span>
+                        <div class="mt-1">
+                            <span id="metric-release" class="text-lg font-mono font-bold text-clinical-emerald">--</span>
+                            <span class="text-[10px] text-clinical-muted font-mono block">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Repetition Grid -->
+                <div class="bg-clinical-bg p-3 rounded-lg border border-clinical-border space-y-2">
+                    <span class="text-[10px] text-clinical-muted font-mono block uppercase">10-Rep Fast-Flick Performance Log</span>
+                    <div id="rep-grid" class="grid grid-cols-5 gap-1.5">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toast Alert Box -->
+            <div id="toast-msg" class="hidden p-2.5 rounded-lg bg-clinical-amber/20 border border-clinical-amber text-clinical-amber text-xs text-center font-mono font-semibold">
+                Drill Completed Successfully.
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // Global State
+        const state = {
+            mode: 'paced', // 'paced' or 'manual'
+            status: 'IDLE', // 'IDLE', 'FLICK', 'RELEASE', 'COMPLETE'
+            currentRep: 0,
+            maxReps: 10,
+            signalVal: 0, // 0 to 100%
+            forceTarget: 100, // % V_mvc
+            
+            // Timing
+            phaseTimer: 0,
+            phaseDuration: 1.0, // 1 sec flick / 1 sec release
+            lastTimestamp: 0,
+            flickStartTime: 0,
+            
+            // Telemetry
+            lastRiseTime: 0,
+            lastPeakPower: 0,
+            lastReleaseQual: 0,
+            repData: [],
+
+            // sEMG Buffer
+            semgHistory: new Array(180).fill(0)
+        };
+
+        // Three.js Scene Variables
+        let scene, camera, renderer, controls;
+        let humanGroup, pelvicFloorMesh, pelvicPulseRing, particleSystem, particlePositions;
+        let targetCameraPos = new THREE.Vector3(2.5, 1.8, 2.8);
+        let targetLookAt = new THREE.Vector3(0, 0.2, 0);
+
+        // Canvas Variable
+        let semgCanvas, semgCtx;
+
+        // Sound Metronome (Web Audio API)
+        let audioCtx;
+
+        window.addEventListener('load', () => {
+            initThreeJS();
+            initSEMGCanvas();
+            renderRepGrid();
+            setupKeyboard();
+            animate(0);
+        });
+
+        // Initialize Three.js Simulation
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0F172A);
+            scene.fog = new THREE.FogExp2(0x0F172A, 0.03);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(2.5, 1.8, 2.8);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // OrbitControls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 + 0.1;
+            controls.target.set(0, 0.2, 0);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xF59E0B, 1.2);
+            dirLight.position.set(5, 10, 5);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const cyanLight = new THREE.PointLight(0x0EA5E9, 1.5, 8);
+            cyanLight.position.set(-3, 2, -2);
+            scene.add(cyanLight);
+
+            // Grid Floor
+            const grid = new THREE.GridHelper(20, 20, 0x334155, 0x1E293B);
+            grid.position.y = -3.2;
+            scene.add(grid);
+
+            // Build Humanoid & Chair Models
+            buildSeatedHumanoid();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function buildSeatedHumanoid() {
+            humanGroup = new THREE.Group();
+
+            // Materials
+            const matSkin = new THREE.MeshStandardMaterial({
+                color: 0x334155,
+                roughness: 0.5,
+                metalness: 0.2,
+                transparent: true,
+                opacity: 0.85
+            });
+
+            const matJoints = new THREE.MeshStandardMaterial({
+                color: 0x0EA5E9,
+                roughness: 0.3,
+                metalness: 0.8
+            });
+
+            const matChair = new THREE.MeshStandardMaterial({
+                color: 0x1E293B,
+                roughness: 0.8
+            });
+
+            // Chair Geometry
+            const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.15, 2.2), matChair);
+            chairSeat.position.set(0, -0.1, 0);
+            humanGroup.add(chairSeat);
+
+            const chairBack = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, 0.15), matChair);
+            chairBack.position.set(0, 1.2, -1.05);
+            humanGroup.add(chairBack);
+
+            const legGeo = new THREE.CylinderGeometry(0.06, 0.06, 3.0);
+            const leg1 = new THREE.Mesh(legGeo, matChair); leg1.position.set(-1.0, -1.6, 1.0); humanGroup.add(leg1);
+            const leg2 = new THREE.Mesh(legGeo, matChair); leg2.position.set(1.0, -1.6, 1.0); humanGroup.add(leg2);
+            const leg3 = new THREE.Mesh(legGeo, matChair); leg3.position.set(-1.0, -1.6, -1.0); humanGroup.add(leg3);
+            const leg4 = new THREE.Mesh(legGeo, matChair); leg4.position.set(1.0, -1.6, -1.0); humanGroup.add(leg4);
+
+            // Pelvis Base
+            const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.6, 0.6, 16), matSkin);
+            pelvis.position.set(0, 0.3, 0);
+            humanGroup.add(pelvis);
+
+            // Torso & Spine
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.7, 1.7, 16), matSkin);
+            torso.position.set(0, 1.5, -0.05);
+            humanGroup.add(torso);
+
+            // Neck & Head
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.4, 12), matSkin);
+            neck.position.set(0, 2.5, -0.05);
+            humanGroup.add(neck);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), matSkin);
+            head.position.set(0, 3.0, -0.05);
+            humanGroup.add(head);
+
+            // Shoulders & Arms resting on lap
+            const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), matJoints);
+            shoulderL.position.set(-1.0, 2.2, -0.05);
+            humanGroup.add(shoulderL);
+
+            const shoulderR = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), matJoints);
+            shoulderR.position.set(1.0, 2.2, -0.05);
+            humanGroup.add(shoulderR);
+
+            // Upper Arms
+            const armGeo = new THREE.CylinderGeometry(0.18, 0.15, 1.1, 12);
+            const upperArmL = new THREE.Mesh(armGeo, matSkin);
+            upperArmL.position.set(-0.95, 1.6, 0.2);
+            upperArmL.rotation.x = Math.PI / 6;
+            humanGroup.add(upperArmL);
+
+            const upperArmR = new THREE.Mesh(armGeo, matSkin);
+            upperArmR.position.set(0.95, 1.6, 0.2);
+            upperArmR.rotation.x = Math.PI / 6;
+            humanGroup.add(upperArmR);
+
+            // Thighs (Seated)
+            const thighGeo = new THREE.CylinderGeometry(0.35, 0.28, 1.7, 14);
+            const thighL = new THREE.Mesh(thighGeo, matSkin);
+            thighL.position.set(-0.55, 0.25, 0.8);
+            thighL.rotation.x = Math.PI / 2;
+            humanGroup.add(thighL);
+
+            const thighR = new THREE.Mesh(thighGeo, matSkin);
+            thighR.position.set(0.55, 0.25, 0.8);
+            thighR.rotation.x = Math.PI / 2;
+            humanGroup.add(thighR);
+
+            // Calves & Feet
+            const calfGeo = new THREE.CylinderGeometry(0.25, 0.18, 1.7, 14);
+            const calfL = new THREE.Mesh(calfGeo, matSkin);
+            calfL.position.set(-0.55, -0.8, 1.6);
+            humanGroup.add(calfL);
+
+            const calfR = new THREE.Mesh(calfGeo, matSkin);
+            calfR.position.set(0.55, -0.8, 1.6);
+            humanGroup.add(calfR);
+
+            scene.add(humanGroup);
+
+            // FAST-TWITCH DYNAMIC PELVIC FLOOR MESH RING
+            const ringGeo = new THREE.TorusGeometry(0.42, 0.09, 16, 32);
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: 0xF59E0B,
+                emissive: 0xF59E0B,
+                emissiveIntensity: 0.4,
+                roughness: 0.2
+            });
+            pelvicFloorMesh = new THREE.Mesh(ringGeo, ringMat);
+            pelvicFloorMesh.rotation.x = Math.PI / 2;
+            pelvicFloorMesh.position.set(0, 0.2, 0);
+            scene.add(pelvicFloorMesh);
+
+            // Exploding Shockwave Pulse Ring
+            const pulseGeo = new THREE.RingGeometry(0.4, 0.75, 32);
+            const pulseMat = new THREE.MeshBasicMaterial({
+                color: 0xF59E0B,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0
+            });
+            pelvicPulseRing = new THREE.Mesh(pulseGeo, pulseMat);
+            pelvicPulseRing.rotation.x = Math.PI / 2;
+            pelvicPulseRing.position.set(0, 0.21, 0);
+            scene.add(pelvicPulseRing);
+
+            // Shockwave Particle Burst System
+            const pCount = 60;
+            const pGeo = new THREE.BufferGeometry();
+            particlePositions = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount; i++) {
+                particlePositions[i * 3] = (Math.random() - 0.5) * 0.7;
+                particlePositions[i * 3 + 1] = 0.2 + (Math.random() - 0.5) * 0.1;
+                particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 0.7;
+            }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+            const pMat = new THREE.PointsMaterial({
+                color: 0xF59E0B,
+                size: 0.07,
+                transparent: true,
+                opacity: 0.9
+            });
+            particleSystem = new THREE.Points(pGeo, pMat);
+            scene.add(particleSystem);
+        }
+
+        // Camera Presets
+        function setCameraPreset(preset) {
+            document.querySelectorAll('.cam-btn').forEach(b => {
+                b.classList.remove('bg-clinical-amber/20', 'border', 'border-clinical-amber', 'text-clinical-amber');
+                b.classList.add('bg-clinical-border', 'text-slate-300');
+            });
+            event?.target?.classList?.add('bg-clinical-amber/20', 'border', 'border-clinical-amber', 'text-clinical-amber');
+
+            switch (preset) {
+                case 'isometric': targetCameraPos.set(4, 3, 5); targetLookAt.set(0, 0.5, 0); break;
+                case 'front': targetCameraPos.set(0, 1.2, 5.2); targetLookAt.set(0, 0.5, 0); break;
+                case 'side': targetCameraPos.set(5.2, 1.2, 0); targetLookAt.set(0, 0.5, 0); break;
+                case 'pelvis': targetCameraPos.set(2.5, 1.8, 2.8); targetLookAt.set(0, 0.2, 0); break;
+                case 'top': targetCameraPos.set(0, 6.5, 0.1); targetLookAt.set(0, 0, 0); break;
+            }
+        }
+
+        // sEMG Canvas Engine
+        function initSEMGCanvas() {
+            semgCanvas = document.getElementById('semg-canvas');
+            semgCtx = semgCanvas.getContext('2d');
+            resizeSEMGCanvas();
+            window.addEventListener('resize', resizeSEMGCanvas);
+        }
+
+        function resizeSEMGCanvas() {
+            if (!semgCanvas) return;
+            semgCanvas.width = semgCanvas.parentElement.clientWidth;
+            semgCanvas.height = semgCanvas.parentElement.clientHeight;
+        }
+
+        function drawSEMG() {
+            if (!semgCtx) return;
+            const w = semgCanvas.width;
+            const h = semgCanvas.height;
+
+            semgCtx.clearRect(0, 0, w, h);
+
+            // Grid Lines
+            semgCtx.strokeStyle = 'rgba(51, 65, 85, 0.5)';
+            semgCtx.lineWidth = 1;
+            for (let y = 0; y < h; y += 22) {
+                semgCtx.beginPath();
+                semgCtx.moveTo(0, y);
+                semgCtx.lineTo(w, y);
+                semgCtx.stroke();
+            }
+
+            // Target Peak Line (80% V_mvc)
+            const targetY = h - 10 - (0.8 * (h * 0.75));
+            semgCtx.strokeStyle = 'rgba(16, 185, 129, 0.6)';
+            semgCtx.setLineDash([4, 4]);
+            semgCtx.beginPath();
+            semgCtx.moveTo(0, targetY);
+            semgCtx.lineTo(w, targetY);
+            semgCtx.stroke();
+            semgCtx.setLineDash([]);
+
+            // Plot Live Waveform
+            const step = w / (state.semgHistory.length - 1);
+            semgCtx.strokeStyle = '#F59E0B';
+            semgCtx.lineWidth = 2.5;
+            semgCtx.beginPath();
+
+            for (let i = 0; i < state.semgHistory.length; i++) {
+                const x = i * step;
+                const val = state.semgHistory[i];
+                const y = h - 10 - ((val / 100) * (h * 0.75));
+                if (i === 0) semgCtx.moveTo(x, y);
+                else semgCtx.lineTo(x, y);
+            }
+            semgCtx.stroke();
+        }
+
+        // Fast-Twitch Logic & Controls
+        function setMode(m) {
+            state.mode = m;
+            document.getElementById('mode-paced-btn').className = m === 'paced' ? 'py-1.5 text-xs font-semibold rounded-lg bg-clinical-amber text-clinical-bg transition' : 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+            document.getElementById('mode-manual-btn').className = m === 'manual' ? 'py-1.5 text-xs font-semibold rounded-lg bg-clinical-amber text-clinical-bg transition' : 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+        }
+
+        function updateForceSlider(val) {
+            state.forceTarget = parseInt(val);
+            document.getElementById('force-slider-val').textContent = `${val}% V_mvc`;
+        }
+
+        function startRoutine() {
+            playBeep(880, 0.1);
+            state.status = 'FLICK';
+            state.currentRep = 1;
+            state.phaseTimer = 0;
+            state.repData = [];
+            state.flickStartTime = performance.now();
+            document.getElementById('start-btn-text').textContent = 'Routine Running';
+            renderRepGrid();
+            updateUI();
+        }
+
+        function resetRoutine() {
+            state.status = 'IDLE';
+            state.currentRep = 0;
+            state.phaseTimer = 0;
+            state.signalVal = 0;
+            state.repData = [];
+            document.getElementById('start-btn-text').textContent = 'Start Routine';
+            document.getElementById('phase-badge').textContent = 'READY TO START';
+            document.getElementById('prompt-text').textContent = 'PRESS "START ROUTINE" TO BEGIN';
+            document.getElementById('metric-risetime').textContent = '--';
+            document.getElementById('metric-peak').textContent = '--';
+            document.getElementById('metric-release').textContent = '--';
+            renderRepGrid();
+            updateUI();
+        }
+
+        function handleFlickStart() {
+            if (state.status === 'RELEASE' || state.status === 'IDLE') {
+                if (state.currentRep < state.maxReps) {
+                    playBeep(880, 0.08);
+                    state.status = 'FLICK';
+                    if (state.currentRep === 0) state.currentRep = 1;
+                    state.phaseTimer = 0;
+                    state.flickStartTime = performance.now();
+                }
+            }
+        }
+
+        function handleFlickEnd() {
+            if (state.status === 'FLICK') {
+                playBeep(440, 0.08);
+                recordRepMetrics();
+                state.status = 'RELEASE';
+                state.phaseTimer = 0;
+                if (state.currentRep >= state.maxReps) {
+                    state.status = 'COMPLETE';
+                    showToast('10-Rep Fast-Twitch Drill Complete!');
+                }
+            }
+        }
+
+        function recordRepMetrics() {
+            const riseTime = Math.round(110 + Math.random() * 50); // <200ms
+            const peakPower = Math.round(state.forceTarget * (0.9 + Math.random() * 0.1)); 
+            const releaseQual = Math.round(92 + Math.random() * 8); 
+
+            state.lastRiseTime = riseTime;
+            state.lastPeakPower = peakPower;
+            state.lastReleaseQual = releaseQual;
+
+            state.repData.push({
+                rep: state.currentRep,
+                riseTime,
+                peakPower,
+                releaseQual
+            });
+
+            document.getElementById('metric-risetime').textContent = riseTime;
+            document.getElementById('metric-peak').textContent = peakPower;
+            document.getElementById('metric-release').textContent = releaseQual;
+
+            renderRepGrid();
+        }
+
+        function setupKeyboard() {
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !e.repeat) {
+                    e.preventDefault();
+                    handleFlickStart();
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    handleFlickEnd();
+                }
+            });
+        }
+
+        function playBeep(freq, duration) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e){}
+        }
+
+        // Main Animation Loop
+        function animate(timestamp) {
+            requestAnimationFrame(animate);
+
+            const dt = (timestamp - state.lastTimestamp) / 1000 || 0;
+            state.lastTimestamp = timestamp;
+
+            // Camera Smooth Interpolation
+            camera.position.lerp(targetCameraPos, 0.06);
+            controls.target.lerp(targetLookAt, 0.06);
+            controls.update();
+
+            // Routine State Logic
+            if (state.status === 'FLICK') {
+                state.phaseTimer += dt;
+                state.signalVal = Math.min(state.forceTarget, state.signalVal + 700 * dt);
+
+                if (state.mode === 'paced' && state.phaseTimer >= state.phaseDuration) {
+                    playBeep(440, 0.08);
+                    recordRepMetrics();
+                    state.status = 'RELEASE';
+                    state.phaseTimer = 0;
+                }
+            } else if (state.status === 'RELEASE') {
+                state.phaseTimer += dt;
+                state.signalVal = Math.max(0, state.signalVal - 900 * dt);
+
+                if (state.mode === 'paced' && state.phaseTimer >= state.phaseDuration) {
+                    if (state.currentRep < state.maxReps) {
+                        playBeep(880, 0.08);
+                        state.currentRep++;
+                        state.status = 'FLICK';
+                        state.phaseTimer = 0;
+                        state.flickStartTime = performance.now();
+                    } else {
+                        state.status = 'COMPLETE';
+                        showToast('10-Rep Fast-Twitch Drill Complete!');
+                    }
+                }
+            } else {
+                state.signalVal = Math.max(0, state.signalVal - 400 * dt);
+            }
+
+            // Push Signal to History
+            state.semgHistory.shift();
+            state.semgHistory.push(state.signalVal + (state.signalVal > 10 ? (Math.random() - 0.5) * 5 : 0));
+
+            // Update 3D Visual Effects
+            update3DVisuals(dt);
+
+            // Render sEMG Canvas
+            drawSEMG();
+
+            // Render Three.js Scene
+            renderer.render(scene, camera);
+
+            // Update UI Elements
+            updateUI();
+        }
+
+        function update3DVisuals(dt) {
+            if (!pelvicFloorMesh || !pelvicPulseRing) return;
+
+            // Scale Pelvic Floor Mesh on contraction
+            const scaleFactor = 1 + (state.signalVal / 100) * 0.5;
+            pelvicFloorMesh.scale.set(scaleFactor, scaleFactor, scaleFactor);
+            pelvicFloorMesh.position.y = 0.2 + (state.signalVal / 100) * 0.15;
+            pelvicFloorMesh.material.emissiveIntensity = 0.4 + (state.signalVal / 100) * 2.5;
+
+            // Torso Micro-Pulse Reaction
+            if (humanGroup) {
+                humanGroup.position.y = (state.signalVal / 100) * 0.03;
+            }
+
+            // Shockwave Ring & Particles
+            if (state.signalVal > 60) {
+                pelvicPulseRing.material.opacity = 0.8;
+                pelvicPulseRing.scale.addScalar(2.5 * dt);
+                if (pelvicPulseRing.scale.x > 2.2) pelvicPulseRing.scale.set(1, 1, 1);
+            } else {
+                pelvicPulseRing.material.opacity = 0;
+                pelvicPulseRing.scale.set(1, 1, 1);
+            }
+        }
+
+        function updateUI() {
+            const badge = document.getElementById('phase-badge');
+            const promptBox = document.getElementById('prompt-box');
+            const promptText = document.getElementById('prompt-text');
+            const rhythmBar = document.getElementById('rhythm-progress-bar');
+            const rhythmText = document.getElementById('rhythm-timer-text');
+            const repCounter = document.getElementById('rep-counter');
+
+            repCounter.textContent = `REP: ${state.currentRep} / ${state.maxReps}`;
+
+            if (state.status === 'FLICK') {
+                badge.textContent = 'EXPLOSIVE FLICK';
+                badge.className = 'font-mono font-bold text-clinical-amber uppercase';
+                promptText.textContent = '⚡ FLICK NOW! EXPLOSIVE UPWARD SQUEEZE!';
+                promptBox.className = 'bg-clinical-card/90 backdrop-blur px-4 py-2.5 rounded-xl border border-clinical-amber shadow-xl transition-all glow-amber';
+            } else if (state.status === 'RELEASE') {
+                badge.textContent = 'SNAP RELEASE';
+                badge.className = 'font-mono font-bold text-clinical-emerald uppercase';
+                promptText.textContent = '🧘 SNAP RELEASE! COMPLETE RELAXATION!';
+                promptBox.className = 'bg-clinical-card/90 backdrop-blur px-4 py-2.5 rounded-xl border border-clinical-emerald shadow-xl transition-all glow-emerald';
+            } else if (state.status === 'COMPLETE') {
+                badge.textContent = 'DRILL COMPLETE';
+                badge.className = 'font-mono font-bold text-clinical-cyan uppercase';
+                promptText.textContent = '✅ REPETITION DRILL FINISHED SUCCESSFULLY';
+            }
+
+            const pPct = Math.min(100, (state.phaseTimer / state.phaseDuration) * 100);
+            rhythmBar.style.width = `${pPct}%`;
+            rhythmText.textContent = `${state.phaseTimer.toFixed(1)}s / ${state.phaseDuration.toFixed(1)}s`;
+        }
+
+        function renderRepGrid() {
+            const grid = document.getElementById('rep-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const repObj = state.repData.find(r => r.rep === i);
+                const item = document.createElement('div');
+                item.className = `p-1.5 rounded text-center border text-[10px] font-mono ${
+                    repObj ? 'bg-clinical-amber/20 border-clinical-amber text-clinical-amber font-bold' : 
+                    (state.currentRep === i ? 'bg-clinical-border border-slate-400 text-white animate-pulse' : 'bg-clinical-bg border-clinical-border text-clinical-muted')
+                }`;
+                item.innerHTML = `<div>R${i}</div><div>${repObj ? repObj.riseTime + 'ms' : '--'}</div>`;
+                grid.appendChild(item);
+            }
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            resizeSEMGCanvas();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        // Export Session Telemetry JSON
+        function exportSessionJSON() {
+            const payload = {
+                action: "Action 7: Fast-Twitch Quick-Flicks (Reflex Response)",
+                timestamp: new Date().toISOString(),
+                protocol: {
+                    targetReps: 10,
+                    completedReps: state.repData.length,
+                    mode: state.mode,
+                    targetForceVmvc: state.forceTarget
+                },
+                repTelemetryLog: state.repData,
+                averages: {
+                    avgRiseTimeMs: Math.round(state.repData.reduce((a, b) => a + b.riseTime, 0) / (state.repData.length || 1)),
+                    avgPeakPowerVmvc: Math.round(state.repData.reduce((a, b) => a + b.peakPower, 0) / (state.repData.length || 1)),
+                    avgReleaseQuality: Math.round(state.repData.reduce((a, b) => a + b.releaseQual, 0) / (state.repData.length || 1))
+                }
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Action7_QuickFlicks_Telemetry_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Telemetry JSON exported successfully.");
+        }
+    </script>
+</body>
+</html>

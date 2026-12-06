@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PelviCare 3D Wearer Simulation</title>
+<style>
+:root{--bg:#fff;--fg:#1b2a4a;--mut:#5a6577;--card:#f2f6fa;--line:#cfd8e3;--acc:#0fa3b1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141c;--fg:#e6ecf5;--mut:#9aa6b8;--card:#19202b;--line:#2c3646}}
+:root[data-theme="dark"]{--bg:#10141c;--fg:#e6ecf5;--mut:#9aa6b8;--card:#19202b;--line:#2c3646}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:1.4rem;margin:0 0 2px}
+.sub{color:var(--mut);font-style:italic;font-size:.9rem;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 330px;gap:14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+#view{height:min(68vh,580px);position:relative;touch-action:none;cursor:grab;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+button{font:inherit;font-size:.85rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+h2{font-size:.95rem;margin:0 0 8px}
+.leg{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-radius:8px;cursor:pointer}
+.leg:hover{background:var(--bg)}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;margin-top:2px}
+.leg b{display:block;font-size:.9rem}.leg span{font-size:.78rem;color:var(--mut)}
+#trace{width:100%;height:110px;display:block}
+#fb{font-size:.85rem;margin:8px 0 0;min-height:2.6em}
+.note{font-size:.75rem;color:var(--mut);margin-top:10px}
+.hint{position:absolute;left:10px;bottom:8px;font-size:.72rem;color:var(--mut)}
+</style></head><body>
+<h1>PelviCare Brief: 3D wearer simulation</h1>
+<p class="sub">Schematic model; exact electrode positions to be confirmed by a physiotherapist and testing</p>
+<div class="grid">
+ <div>
+  <div class="card" id="view"><div class="hint">Drag to rotate · scroll to zoom</div></div>
+  <div class="row" id="views">
+   <button data-v="0" class="on">Front</button><button data-v="1.5708">Side</button><button data-v="3.1416">Back</button>
+   <button id="zoom">Zoom to hardware</button><button id="gar" class="on">Garment</button>
+  </div>
+ </div>
+ <div>
+  <div class="card"><h2>Hardware (tap to highlight)</h2><div id="legend"></div></div>
+  <div class="card" style="margin-top:14px"><h2>Live signal simulation</h2>
+   <div class="row" style="margin:0 0 8px" id="modes">
+    <button data-m="rest" class="on">Rest</button><button data-m="correct">Correct squeeze</button><button data-m="wrong">Compensating</button>
+   </div>
+   <canvas id="trace"></canvas>
+   <p id="fb"></p>
+   <p class="note"><span style="color:#0fa3b1">■</span> pelvic floor patches &nbsp; <span style="color:#e65a5f">■</span> compensation patch</p>
+  </div>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const COL={pod:0x6c5ab5,comp:0xe65a5f,ref:0x5b6470,lines:0x7a828c,pf:0x0fa3b1};
+const wrap=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+wrap.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,0.1,50);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,0.95));
+const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(2,3,4);scene.add(dl);
+const body=new THREE.Group();scene.add(body);
+const skin=new THREE.MeshStandardMaterial({color:0xe2b9a0,roughness:.7});
+const hairM=new THREE.MeshStandardMaterial({color:0x3a2a22,roughness:.8});
+const S=0.65;
+
+// torso
+const ctrl=[[.02,.80],[.12,.81],[.19,.88],[.2,.96],[.165,1.05],[.15,1.15],[.165,1.28],[.16,1.38],[.08,1.45],[.05,1.49]].map(p=>new THREE.Vector2(p[0],p[1]));
+const prof=new THREE.SplineCurve(ctrl).getPoints(60);
+function radiusAt(y){for(let i=1;i<prof.length;i++){if(prof[i].y>=y){const a=prof[i-1],b=prof[i],k=(y-a.y)/((b.y-a.y)||1);return a.x+(b.x-a.x)*k}}return prof[prof.length-1].x}
+const torso=new THREE.Mesh(new THREE.LatheGeometry(prof,48),skin);torso.scale.z=S;body.add(torso);
+
+function ball(p,r,m){const s=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m||skin);s.position.set(...p);body.add(s);return s}
+function limb(a,b,ra,rb,m){a=new THREE.Vector3(...a);b=new THREE.Vector3(...b);const d=b.clone().sub(a),L=d.length();
+ const c=new THREE.Mesh(new THREE.CylinderGeometry(rb,ra,L,16),m||skin);c.position.copy(a).add(b).multiplyScalar(.5);
+ c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());body.add(c)}
+[-1,1].forEach(s=>{
+ limb([s*.09,.86,0],[s*.085,.47,.01],.095,.058);limb([s*.085,.47,.01],[s*.08,.07,0],.058,.035);
+ ball([s*.085,.47,.01],.058);ball([s*.09,.86,0],.095);
+ const ft=ball([s*.08,.035,.04],.04);ft.scale.set(.9,.6,1.7);
+ limb([s*.185,1.37,0],[s*.23,1.12,.01],.04,.03);limb([s*.23,1.12,.01],[s*.25,.9,.03],.03,.022);
+ ball([s*.185,1.37,0],.042);ball([s*.23,1.12,.01],.03);ball([s*.25,.9,.03],.026);
+});
+limb([0,1.4,0],[0,1.52,0],.042,.038);
+const head=ball([0,1.6,0],.095);head.scale.set(.92,1.12,1);
+const hair=ball([0,1.625,-.015],.1,hairM);hair.scale.set(.95,1.0,1);ball([0,1.6,-.1],.045,hairM);
+
+// garment
+const gp=prof.filter(p=>p.y>=.8&&p.y<=1.03).map(p=>new THREE.Vector2(p.x+.006,p.y));
+const garment=new THREE.Group();
+const gm=new THREE.Mesh(new THREE.LatheGeometry(gp,48),new THREE.MeshStandardMaterial({color:0xcfe3ec,roughness:.8,side:THREE.DoubleSide,transparent:true,opacity:.88}));
+gm.scale.z=S;garment.add(gm);
+const band=new THREE.Mesh(new THREE.TorusGeometry(radiusAt(1.03)+.007,.009,8,48),new THREE.MeshStandardMaterial({color:0xd2cfc6,roughness:.8}));
+band.rotation.x=Math.PI/2;band.position.y=1.03;band.scale.y=S;garment.add(band);
+body.add(garment);
+
+// surface helper
+function front(x,y,off){const r=radiusAt(y)+.006,b=S*r;x=Math.max(-r*.98,Math.min(r*.98,x));
+ const z=b*Math.sqrt(1-(x/r)**2);let n=new THREE.Vector3(x/(r*r),0,z/(b*b)).normalize();
+ return {p:new THREE.Vector3(x,y,z).add(n.clone().multiplyScalar(off)),n}}
+const mats={};
+function mat(k,c){const m=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.15,roughness:.5});mats[k]=mats[k]||[];mats[k].push(m);return m}
+function patch(k,x,y,rx,ry){const f=front(x,y,.006);const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat(k,COL[k]));
+ m.scale.set(rx,ry,.007);m.position.copy(f.p);m.lookAt(f.p.clone().add(f.n));body.add(m)}
+patch('pf',-.06,.855,.028,.018);patch('pf',.06,.855,.028,.018);
+patch('comp',-.04,.96,.036,.02);patch('ref',.17,.93,.016,.016);
+
+// conductive lines
+function path(pts){const out=[];for(let i=0;i<pts.length-1;i++){for(let s=0;s<8;s++){const k=s/8;out.push(front(pts[i][0]+(pts[i+1][0]-pts[i][0])*k,pts[i][1]+(pts[i+1][1]-pts[i][1])*k,.008).p)}}
+ const l=pts[pts.length-1];out.push(front(l[0],l[1],.008).p);
+ const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(out),out.length*2,.0035,6),mat('lines',COL.lines));body.add(t)}
+path([[.08,1.0],[.06,.98],[.06,.9],[.06,.855]]);
+path([[.08,1.0],[0,1.0],[-.06,1.0],[-.06,.9],[-.06,.855]]);
+path([[-.04,1.0],[-.04,.96]]);
+path([[.09,1.0],[.17,.93]]);
+
+// pod
+const f=front(.1,1.035,.018);const pod=new THREE.Group();
+pod.add(new THREE.Mesh(new THREE.BoxGeometry(.078,.056,.026),mat('pod',COL.pod)));
+const cv=document.createElement('canvas');cv.width=128;cv.height=64;const cx=cv.getContext('2d');
+cx.fillStyle='#fff';cx.font='bold 34px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('POD',64,34);
+const lab=new THREE.Mesh(new THREE.PlaneGeometry(.05,.025),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));
+lab.position.z=.0135;pod.add(lab);
+const ledM=new THREE.MeshStandardMaterial({color:0x888888,emissive:0x888888,emissiveIntensity:.8});
+const led=new THREE.Mesh(new THREE.SphereGeometry(.0055,10,8),ledM);led.position.set(.03,.02,.014);pod.add(led);
+pod.position.copy(f.p);pod.lookAt(f.p.clone().add(f.n));body.add(pod);
+
+// legend
+const items=[['pod','Smart pod at the hip','ESP32, sensors, battery'],['comp','Compensation patch','Lower belly (or buttock): catches wrong muscles'],['ref','Reference patch','Near hip bone; cancels electrical noise'],['lines','Sewn conductive lines','No loose wires; snap at the waistband'],['pf','Pelvic floor patches (2)','Crotch area, either side of midline']];
+const flash={pod:0,comp:0,ref:0,lines:0,pf:0};
+const lg=document.getElementById('legend');
+items.forEach(([k,t,d])=>{const e=document.createElement('div');e.className='leg';
+ e.innerHTML='<div class="dot" style="background:#'+COL[k].toString(16).padStart(6,'0')+'"></div><div><b>'+t+'</b><span>'+d+'</span></div>';
+ e.onclick=()=>{flash[k]=1;zoomed=true;setZoom()};lg.appendChild(e)});
+
+// controls
+let yaw=0,yawT=0,dist=4.3,distT=4.3,ty=.85,tyT=.85,zoomed=false,drag=false,lx=0,mode='rest';
+wrap.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;wrap.setPointerCapture(e.pointerId);wrap.style.cursor='grabbing'});
+wrap.addEventListener('pointermove',e=>{if(drag){yawT+=(e.clientX-lx)*.01;lx=e.clientX}});
+['pointerup','pointercancel'].forEach(n=>wrap.addEventListener(n,()=>{drag=false;wrap.style.cursor='grab'}));
+wrap.addEventListener('wheel',e=>{e.preventDefault();distT=Math.max(1.3,Math.min(6,distT+e.deltaY*.003))},{passive:false});
+function setZoom(){distT=zoomed?1.5:4.3;tyT=zoomed?.97:.85;document.getElementById('zoom').classList.toggle('on',zoomed)}
+document.getElementById('zoom').onclick=()=>{zoomed=!zoomed;setZoom()};
+document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#views [data-v]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ yawT=Math.round(yaw/(2*Math.PI))*2*Math.PI+parseFloat(b.dataset.v)});
+document.getElementById('gar').onclick=e=>{garment.visible=!garment.visible;e.target.classList.toggle('on',garment.visible)};
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#modes button').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.m});
+
+// signal
+const N=240,hp=new Array(N).fill(.05),hc=new Array(N).fill(.05);let pf=.05,cp=.05,t=0;
+const tc=document.getElementById('trace'),tx=tc.getContext('2d'),fb=document.getElementById('fb');
+function sample(dt){t+=dt;const env=Math.pow(Math.max(0,Math.sin(t*1.05)),1.3),n=(Math.sin(t*23)+Math.sin(t*37))*.015;
+ let tp=.05,tcm=.04;
+ if(mode==='correct'){tp=.15+.8*env;tcm=.05+.1*env}
+ if(mode==='wrong'){tp=.1+.12*env;tcm=.1+.85*env}
+ pf+=(tp-pf)*.2;cp+=(tcm-cp)*.2;hp.push(Math.max(0,pf+n));hp.shift();hc.push(Math.max(0,cp-n));hc.shift();
+ let st='rest',msg='Resting: waiting for a squeeze.',lc=0x888888;
+ if(cp>.5){st='wrong';msg='Compensation detected: buttock or abdominal muscles are doing the work. Pod buzzes, LED amber.';lc=0xf0a020}
+ else if(pf>.5){st='ok';msg='Correct squeeze: pelvic floor signal high, compensation low. LED green.';lc=0x2ecc71}
+ fb.textContent=msg;ledM.color.setHex(lc);ledM.emissive.setHex(lc)}
+function drawTrace(){const r=tc.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);
+ if(tc.width!==Math.round(r.width*d)){tc.width=Math.round(r.width*d);tc.height=Math.round(r.height*d)}
+ const w=tc.width,h=tc.height,cs=getComputedStyle(document.documentElement);
+ tx.clearRect(0,0,w,h);tx.strokeStyle=cs.getPropertyValue('--line');tx.lineWidth=1;
+ for(let i=1;i<4;i++){tx.beginPath();tx.moveTo(0,h*i/4);tx.lineTo(w,h*i/4);tx.stroke()}
+ [[hp,'#0fa3b1'],[hc,'#e65a5f']].forEach(([a,c])=>{tx.strokeStyle=c;tx.lineWidth=2*d;tx.beginPath();
+  a.forEach((v,i)=>{const x=i/(N-1)*w,y=h-4-Math.min(1,v)*(h-8);i?tx.lineTo(x,y):tx.moveTo(x,y)});tx.stroke()})}
+
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(wrap);resize();
+
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ yaw+=(yawT-yaw)*.12;dist+=(distT-dist)*.1;ty+=(tyT-ty)*.1;body.rotation.y=yaw;
+ cam.position.set(0,ty+.12,dist);cam.lookAt(0,ty,0);
+ sample(dt);
+ for(const k in mats){let v=.15;if(k==='pf')v+=pf*1.2;if(k==='comp')v+=cp*1.2;if(k==='pod')v+=.1;v+=flash[k]*(.6+.4*Math.sin(now/90));
+  mats[k].forEach(m=>m.emissiveIntensity=v);flash[k]=Math.max(0,flash[k]-dt*.6)}
+ renderer.render(scene,cam);drawTrace();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body></html>

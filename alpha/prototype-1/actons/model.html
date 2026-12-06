@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PelviCare - Wooden Articulated Mannequin sEMG Studio</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { background-color: #0b0f19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+        .glow-wood { box-shadow: 0 0 30px rgba(217, 119, 6, 0.2); }
+        .pulse-node { animation: nodePulse 2s infinite; }
+        @keyframes nodePulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(20,184,166,0.6)); }
+            50% { transform: scale(1.15); filter: drop-shadow(0 0 10px rgba(20,184,166,0.9)); }
+        }
+        .model-control {
+            width: 30px;
+            height: 30px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.94);
+            color: #e2e8f0;
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1;
+            transition: background 150ms ease, border-color 150ms ease;
+        }
+        .model-control:hover { background: #1e293b; border-color: #38bdf8; }
+        .study-panel { width: min(290px, calc(100% - 32px)); }
+        @media (max-width: 640px) {
+            .study-panel { width: min(240px, calc(100% - 24px)); }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900/90 backdrop-blur border-b border-amber-600/20 px-8 py-3.5 flex justify-between items-center z-10 shadow-lg">
+        <div class="flex items-center space-x-3">
+            <div class="w-3 h-3 rounded-full bg-amber-500 pulse-node"></div>
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">MED-PS-013 · Articulated Wooden Mannequin Studio</span>
+                <h1 class="text-lg font-bold text-slate-100">PelviCare Wearable & Sensor Placement on Wooden Lay-Figure</h1>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3">
+            <span class="px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-full text-xs font-semibold">
+               T-Pose Articulated Model
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col lg:flex-row relative">
+        
+        <!-- Left Side: Interactive 3D Viewport -->
+        <div id="canvas-container" class="flex-1 relative bg-slate-950 overflow-hidden cursor-grab active:cursor-grabbing">
+            <div id="study-panel" class="study-panel absolute right-6 bottom-6 z-10 rounded-2xl border border-sky-400/30 bg-slate-900/95 p-4 shadow-xl backdrop-blur-md" role="status" aria-live="polite">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span id="study-color" class="h-2.5 w-2.5 shrink-0 rounded-full bg-sky-400"></span>
+                        <h3 id="study-title" class="text-xs font-bold text-sky-300">Explore the sensors</h3>
+                    </div>
+                    <div class="flex shrink-0 gap-1" aria-label="Model zoom controls">
+                        <button type="button" class="model-control" onclick="zoomModel(0.8)" aria-label="Zoom in" title="Zoom in">+</button>
+                        <button type="button" class="model-control" onclick="zoomModel(1.25)" aria-label="Zoom out" title="Zoom out">−</button>
+                    </div>
+                </div>
+                <p id="study-description" class="text-[11px] leading-relaxed text-slate-300">Click a colored sensor or the blue device to zoom in and learn about it. Drag to rotate; use +/− or the mouse wheel to zoom.</p>
+            </div>
+            <!-- Overlay Instructions -->
+            <div class="absolute top-6 left-6 z-10 bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-amber-500/30 max-w-xs glow-wood pointer-events-none">
+                <h3 class="text-amber-300 font-bold text-xs mb-1">Wooden Mannequin Sensor Mapping</h3>
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                    Drag to rotate. Click colored sensors or the blue device to study them; use +/− or the mouse wheel to zoom.
+                </p>
+                <div class="mt-2.5 pt-2 border-t border-slate-800 flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span class="text-teal-400">CH-1: Perineal Array</span>
+                    <span class="text-amber-400">CH-2: Abdominal Guard</span>
+                </div>
+            </div>
+
+            <!-- Live Telemetry Stream Indicator -->
+            <div class="absolute bottom-6 left-6 z-10 bg-slate-900/80 backdrop-blur px-4 py-2.5 rounded-xl border border-amber-500/20 flex items-center space-x-3 pointer-events-none">
+                <div class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></div>
+                <div class="text-xs font-mono">
+                    <span class="text-slate-400">Telemetry:</span> 
+                    <span id="live-telemetry" class="text-amber-300 font-bold">CH1: 240µV | CH2: 15µV (Resting Baseline)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Clinical Details & Controls Panel -->
+        <div class="w-full lg:w-[420px] bg-slate-900 border-l border-slate-800 p-6 flex flex-col justify-between overflow-y-auto">
+            <div class="space-y-5">
+                <div>
+                    <h2 class="text-base font-bold text-slate-100">Articulated Wooden Model & Wearable Integration</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Modeled after classic artist lay-figures with segmented wooden joints and precise garment/sensor integration for older women's biofeedback training.
+                    </p>
+                </div>
+
+                <!-- Card 1: Microcontroller Pod -->
+                <div class="p-3.5 bg-slate-800/70 rounded-xl border border-slate-700/70 space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2.5 h-2.5 rounded-full bg-sky-400"></div>
+                        <h4 class="text-xs font-bold text-sky-300">ESP32 Microcontroller Pod</h4>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-relaxed">
+                        Mounted securely on the right exterior waistband. Processes analog ADC conversions and streams real-time telemetry over Bluetooth/Serial.
+                    </p>
+                </div>
+
+                <!-- Card 2: Channel 1 Pelvic Floor -->
+                <div class="p-3.5 bg-teal-950/40 rounded-xl border border-teal-500/30 space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2.5 h-2.5 rounded-full bg-teal-400"></div>
+                        <h4 class="text-xs font-bold text-teal-300">Channel 1: Pelvic Floor sEMG</h4>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-relaxed">
+                        Positioned externally against the perineal soft tissue to capture true electrical potentials generated by the <span class="text-teal-400 font-semibold">Levator Ani</span> muscle group.
+                    </p>
+                </div>
+
+                <!-- Card 3: Channel 2 Compensation Guard -->
+                <div class="p-3.5 bg-amber-950/30 rounded-xl border border-amber-500/30 space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+                        <h4 class="text-xs font-bold t-amber-300">Channel 2: Abdominal Compensation Guard</h4>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-relaxed">
+                        Placed over the lower rectus abdominis. Instantly detects unwanted breath-holding or stomach bracing (Valsalva), keeping surrogate activity below 25% MVC.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Footer Action Controls -->
+            <div class="pt-5 border-t border-slate-800 flex space-x-3">
+                <button onclick="triggerSignalSpike()" class="flex-1 py-3 bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-xl text-xs tracking-wide transition-all shadow-lg shadow-amber-900/30">
+                    Simulate Contraction Signal
+                </button>
+                <button onclick="resetCameraView()" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs transition-all">
+                    Reset View
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Three.js 3D Rendering Script -->
+    <script>
+        let scene, camera, renderer, woodenGroup, cameraTarget;
+        let isDragging = false;
+        let hasDragged = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let isSimulating = false;
+        let simStep = 0;
+        let raycaster;
+        const selectableObjects = [];
+        const initialCameraDistance = 5.5;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b0f19);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            cameraTarget = new THREE.Vector3(0, 0.2, 0);
+            camera.position.set(0, 0.2, initialCameraDistance);
+            camera.lookAt(cameraTarget);
+            raycaster = new THREE.Raycaster();
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffedd5, 0.9);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.3);
+            dirLight.position.set(5, 12, 8);
+            scene.add(dirLight);
+
+            const blueLight = new THREE.DirectionalLight(0x38bdf8, 0.4);
+            blueLight.position.set(-6, -4, -5);
+            scene.add(blueLight);
+
+            const mannequinMaterial = new THREE.MeshStandardMaterial({
+                color: 0xd5a17e,
+                roughness: 0.82
+            });
+
+            woodenGroup = new THREE.Group();
+            const addEllipsoid = (position, scale) => {
+                const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), mannequinMaterial);
+                mesh.position.set(...position);
+                mesh.scale.set(...scale);
+                woodenGroup.add(mesh);
+                return mesh;
+            };
+
+            const addLimb = (start, end, startRadius, endRadius) => {
+                const startPoint = new THREE.Vector3(...start);
+                const endPoint = new THREE.Vector3(...end);
+                const direction = new THREE.Vector3().subVectors(endPoint, startPoint);
+                const mesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(endRadius, startRadius, direction.length(), 20),
+                    mannequinMaterial
+                );
+                mesh.position.copy(startPoint).add(endPoint).multiplyScalar(0.5);
+                mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+                woodenGroup.add(mesh);
+                return mesh;
+            };
+
+            // Smooth, featureless front-facing mannequin in a T-pose.
+            const head = addEllipsoid([0, 1.73, 0], [0.17, 0.23, 0.15]);
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.2, 24), mannequinMaterial);
+            neck.position.set(0, 1.48, 0);
+            woodenGroup.add(neck);
+
+            const torsoProfile = [
+                new THREE.Vector2(0.2, 0),
+                new THREE.Vector2(0.29, 0.08),
+                new THREE.Vector2(0.32, 0.25),
+                new THREE.Vector2(0.24, 0.43),
+                new THREE.Vector2(0.22, 0.62),
+                new THREE.Vector2(0.27, 0.82),
+                new THREE.Vector2(0.36, 1.02),
+                new THREE.Vector2(0.3, 1.13),
+                new THREE.Vector2(0.13, 1.2)
+            ];
+            const torso = new THREE.Mesh(
+                new THREE.LatheGeometry(torsoProfile, 32),
+                mannequinMaterial
+            );
+            torso.position.y = 0.25;
+            woodenGroup.add(torso);
+
+            const shoulderY = 1.35;
+            for (const side of [-1, 1]) {
+                const shoulder = [side * 0.31, shoulderY, 0];
+                const elbow = [side * 0.82, shoulderY, 0];
+                const wrist = [side * 1.3, shoulderY, 0];
+                addEllipsoid(shoulder, [0.17, 0.15, 0.15]);
+                addLimb([side * 0.34, shoulderY, 0], elbow, 0.13, 0.09);
+                addEllipsoid(elbow, [0.09, 0.09, 0.09]);
+                addLimb(elbow, wrist, 0.085, 0.05);
+                addEllipsoid(wrist, [0.055, 0.055, 0.055]);
+                addEllipsoid([side * 1.4, shoulderY, 0], [0.15, 0.055, 0.075]);
+
+                const hip = [side * 0.16, 0.32, 0];
+                const knee = [side * 0.18, -0.55, 0];
+                const ankle = [side * 0.18, -1.38, 0];
+                addEllipsoid(hip, [0.19, 0.24, 0.17]);
+                addLimb([side * 0.16, 0.3, 0], knee, 0.15, 0.105);
+                addEllipsoid(knee, [0.105, 0.11, 0.11]);
+                addLimb(knee, ankle, 0.105, 0.055);
+                addEllipsoid(ankle, [0.065, 0.075, 0.07]);
+                addEllipsoid([side * 0.18, -1.5, 0.045], [0.08, 0.07, 0.17]);
+            }
+
+            const briefMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2dd4bf,
+                roughness: 0.62,
+                metalness: 0.02
+            });
+            const waistbandMaterial = new THREE.MeshStandardMaterial({
+                color: 0x0f766e,
+                roughness: 0.55
+            });
+            const brief = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.34, 0.38, 0.38, 32),
+                briefMaterial
+            );
+            brief.position.set(0, 0.27, 0);
+            brief.userData.study = {
+                title: 'Teal wearable brief',
+                color: '#2dd4bf',
+                description: 'The wearable garment keeps the sensor positions consistent around the hips and pelvic area. It is a visual prototype and does not itself measure muscle activity.'
+            };
+            selectableObjects.push(brief);
+            woodenGroup.add(brief);
+
+            const waistband = new THREE.Mesh(
+                new THREE.TorusGeometry(0.34, 0.035, 10, 32),
+                waistbandMaterial
+            );
+            waistband.rotation.x = Math.PI / 2;
+            waistband.position.y = 0.46;
+            woodenGroup.add(waistband);
+
+            const podMaterial = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.45,
+                roughness: 0.3
+            });
+            const pod = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.16, 0.1), podMaterial);
+            pod.position.set(0.31, 0.47, 0.3);
+            pod.userData.study = {
+                title: 'Blue ESP32 device',
+                color: '#38bdf8',
+                description: 'The ESP32 is the example electronics module. In a connected prototype it can read conditioned sensor signals and send telemetry to the application. This 3D model does not connect to hardware.'
+            };
+            selectableObjects.push(pod);
+            woodenGroup.add(pod);
+            const podScreen = new THREE.Mesh(
+                new THREE.BoxGeometry(0.09, 0.055, 0.012),
+                new THREE.MeshStandardMaterial({ color: 0x082f49, emissive: 0x0ea5e9, emissiveIntensity: 0.4 })
+            );
+            podScreen.position.set(0.31, 0.48, 0.356);
+            woodenGroup.add(podScreen);
+
+            const addSensor = (position, color, study) => {
+                const base = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.075, 0.075, 0.025, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 })
+                );
+                base.rotation.x = Math.PI / 2;
+                base.position.set(...position);
+                base.userData.study = study;
+                selectableObjects.push(base);
+                woodenGroup.add(base);
+
+                const contact = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.047, 0.047, 0.032, 24),
+                    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, roughness: 0.35 })
+                );
+                contact.rotation.x = Math.PI / 2;
+                contact.position.set(position[0], position[1], position[2] + 0.012);
+                contact.userData.study = study;
+                selectableObjects.push(contact);
+                woodenGroup.add(contact);
+            };
+
+            const addSensorWire = (points, color) => {
+                const curve = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)));
+                const wire = new THREE.Mesh(
+                    new THREE.TubeGeometry(curve, 24, 0.012, 8, false),
+                    new THREE.MeshStandardMaterial({ color, roughness: 0.4 })
+                );
+                woodenGroup.add(wire);
+            };
+
+            addSensor([0, 0.19, 0.405], 0x14b8a6, {
+                title: 'Teal sensor · Channel 1',
+                color: '#14b8a6',
+                description: 'This illustrative external pelvic-floor channel represents a surface EMG pickup location. A real setup requires appropriate, safely conditioned sensors and clinician-guided placement. It cannot confirm which muscle is active by appearance alone.'
+            });
+            const abdominalStudy = {
+                title: 'Amber sensors · Channel 2',
+                color: '#f59e0b',
+                description: 'These illustrative abdominal-channel sensors represent a comparison signal used to notice possible compensation. They are not a diagnostic test and cannot independently identify muscle activation.'
+            };
+            addSensor([-0.11, 0.68, 0.27], 0xf59e0b, abdominalStudy);
+            addSensor([0.11, 0.68, 0.27], 0xf59e0b, abdominalStudy);
+            addSensorWire([[0.31, 0.47, 0.36], [0.22, 0.39, 0.36], [0.08, 0.29, 0.39], [0, 0.19, 0.42]], 0x14b8a6);
+            addSensorWire([[0.27, 0.51, 0.34], [0.2, 0.59, 0.31], [0.11, 0.68, 0.29]], 0xf59e0b);
+            addSensorWire([[0.27, 0.51, 0.34], [0.27, 0.61, 0.31], [0.11, 0.68, 0.29]], 0xf59e0b);
+
+            scene.add(woodenGroup);
+
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                hasDragged = false;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+                if (Math.abs(deltaX) + Math.abs(deltaY) > 2) hasDragged = true;
+
+                woodenGroup.rotation.y += deltaX * 0.008;
+                woodenGroup.rotation.x += deltaY * 0.008;
+                woodenGroup.rotation.x = Math.max(-0.4, Math.min(0.4, woodenGroup.rotation.x));
+
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            renderer.domElement.addEventListener('click', selectModelComponent);
+            renderer.domElement.addEventListener('mousemove', updateCanvasCursor);
+            renderer.domElement.addEventListener('wheel', (event) => {
+                event.preventDefault();
+                zoomModel(event.deltaY < 0 ? 0.9 : 1.1);
+            }, { passive: false });
+            window.addEventListener('resize', onWindowResize);
+
+            animate();
+        }
+
+        function selectModelComponent(event) {
+            if (hasDragged) {
+                hasDragged = false;
+                return;
+            }
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            const pointer = new THREE.Vector2(
+                ((event.clientX - rect.left) / rect.width) * 2 - 1,
+                -((event.clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(pointer, camera);
+            const hit = raycaster.intersectObjects(selectableObjects, false)[0];
+            if (!hit) return;
+
+            const study = hit.object.userData.study;
+            document.getElementById('study-title').textContent = study.title;
+            document.getElementById('study-description').textContent = study.description;
+            document.getElementById('study-color').style.backgroundColor = study.color;
+
+            const focusPoint = hit.object.getWorldPosition(new THREE.Vector3());
+            const viewDirection = camera.position.clone().sub(cameraTarget).normalize();
+            cameraTarget.copy(focusPoint);
+            camera.position.copy(focusPoint).addScaledVector(viewDirection, 3.1);
+            camera.lookAt(cameraTarget);
+        }
+
+        function updateCanvasCursor(event) {
+            if (isDragging) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            const pointer = new THREE.Vector2(
+                ((event.clientX - rect.left) / rect.width) * 2 - 1,
+                -((event.clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(pointer, camera);
+            renderer.domElement.style.cursor = raycaster.intersectObjects(selectableObjects, false).length
+                ? 'pointer'
+                : 'grab';
+        }
+
+        function zoomModel(factor) {
+            if (!camera || !cameraTarget) return;
+            const offset = camera.position.clone().sub(cameraTarget);
+            const distance = THREE.MathUtils.clamp(offset.length() * factor, 2.4, 10);
+            camera.position.copy(cameraTarget).addScaledVector(offset.normalize(), distance);
+            camera.lookAt(cameraTarget);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isSimulating) {
+                simStep += 0.05;
+                const ch1Val = Math.floor(240 + Math.sin(simStep * 5) * 220);
+                const ch2Val = Math.floor(15 + Math.cos(simStep * 3) * 10);
+                document.getElementById('live-telemetry').innerText = `CH1: ${ch1Val}µV (Active Squeeze) | CH2: ${ch2Val}µV (Guard OK)`;
+
+                if (simStep > 4) {
+                    isSimulating = false;
+                    simStep = 0;
+                    document.getElementById('live-telemetry').innerText = "CH1: 240µV | CH2: 15µV (Resting Baseline)";
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function triggerSignalSpike() {
+            isSimulating = true;
+            simStep = 0;
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        function resetCameraView() {
+            cameraTarget.set(0, 0.2, 0);
+            camera.position.set(0, 0.2, initialCameraDistance);
+            camera.lookAt(cameraTarget);
+            woodenGroup.rotation.set(0, 0, 0);
+            document.getElementById('study-title').textContent = 'Explore the sensors';
+            document.getElementById('study-description').textContent = 'Click a colored sensor or the blue device on the mannequin to zoom in and learn what it represents. Drag to rotate; use +/− or the mouse wheel to zoom.';
+            document.getElementById('study-color').style.backgroundColor = '#38bdf8';
+        }
+
+        window.onload = init3D;
+    </script>
+</body>
+</html>
